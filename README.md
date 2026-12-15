@@ -29,15 +29,19 @@ SakhiScore is a **citizen-facing** prototype that shows an SHG and its individua
 
 It is built around one real gap: India has serious, large-scale institutional work on digitizing SHG credit data, but very little of it is built for the member to use directly, in their own language, by voice.
 
-| | |
-|---|---|
-| 👥 **Group + individual scores** | Two separate circular gauges — a group's shared standing and a member's own, with a plain-English/Hindi "what helped this score" list |
-| 🔊 **Listen to every explanation** | A dedicated "hear this explained" flow on the score page, the confirmation page, and anywhere else a number needs a sentence around it, powered by the [Web Speech API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Speech_API) |
-| 🌐 **5 languages, native scripts** | Hindi, Tamil, Telugu, Bengali, English — picked in Settings, shown in Devanagari/Tamil/Telugu/Bengali script, not transliteration |
-| ♿ **Built for first-time smartphone users** | Large touch targets (44–56px), high-contrast warm palette, voice input toggle on free-text fields, no reliance on reading |
-| 📈 **12-month score history** | Separate group-view and my-view tabs, line charts computed from real data (not hand-drawn SVGs), with a timeline of what changed and when |
-| 💰 **Loan next steps** | An estimated loan range and a plain checklist of what's ready, what's next, and what's still pending |
-| ✍️ **Record a repayment/savings entry** | The one page none of the design mockups included — because *displaying* a score is only half the app; something has to capture the data it's computed from |
+### 🧩 Key features
+
+| Feature | What it does | Where it lives | Tech / notes |
+|---|---|---|---|
+| 👥 **Group + individual scores** | Two separate circular gauges — a group's shared standing and a member's own, with a plain-English/Hindi "what helped this score" list | [`score/ScoreResultsClient.tsx`](app/groups/%5BgroupId%5D/score/ScoreResultsClient.tsx) | SVG arc math, not a static path |
+| 🔊 **Listen to every explanation** | A dedicated "hear this explained" flow on the score page, the confirmation page, and anywhere a number needs a sentence around it | [`score/listen/`](app/groups/%5BgroupId%5D/score/listen/) | [Web Speech API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Speech_API) — works offline, no external TTS service |
+| 🌐 **5 languages, native scripts** | Hindi, Tamil, Telugu, Bengali, English — picked in Settings, shown in Devanagari/Tamil/Telugu/Bengali script, not transliteration | [`app/settings/page.tsx`](app/settings/page.tsx) | Radio-group pattern, `aria-checked` per option |
+| ♿ **Built for first-time smartphone users** | Large touch targets (44–56px), high-contrast warm palette, voice input toggle on free-text fields, no reliance on reading | Project-wide | See [Accessibility](#-accessibility) |
+| 📈 **12-month score history** | Separate group-view and my-view tabs, line charts computed from real data, with a timeline of what changed and when | [`score/history/`](app/groups/%5BgroupId%5D/score/history/) | Fixture points mapped to real SVG coordinates |
+| 💰 **Loan next steps** | An estimated loan range and a plain checklist of what's ready, what's next, and what's still pending | [`loan/page.tsx`](app/groups/%5BgroupId%5D/loan/page.tsx) | Reads `estimatedLoanRange` from fixtures |
+| ✍️ **Record a repayment/savings entry** | The one page none of the design mockups included — because *displaying* a score is only half the app | [`record/RecordClient.tsx`](app/groups/%5BgroupId%5D/record/RecordClient.tsx) | Added gap-filling page — see [Known limitations](#-known-limitations--roadmap) |
+| 🗣 **Ask a question, by voice or text** | Quick-question pills, free-text box, and a mic toggle that announces listening state | [`ask/AskClient.tsx`](app/groups/%5BgroupId%5D/ask/AskClient.tsx) | `aria-live="polite"` status announcement |
+| 🧭 **Score-still-building empty state** | Groups without enough repayment cycles get an honest progress view instead of a fake score | [`score/building/page.tsx`](app/groups/%5BgroupId%5D/score/building/page.tsx) | Redirect driven by `Group.status` |
 
 ## 🧭 Where this sits (honest positioning)
 
@@ -95,6 +99,15 @@ Login (phone entry) → OTP Verification → **Record a Repayment/Savings Entry*
 ![SakhiScore architecture](assets/architecture.png)
 
 Every group-scoped route follows the same **server/client split**: a `page.tsx` server component looks up the group from `lib/fixtures.ts` (typed by `lib/types.ts`) and passes it down as props to a client component that owns all interactivity (`useState`, tabs, forms, `speechSynthesis`). Shared pieces like `Badge`, `Button`, `Card`, and `CircularGauge` live in `components/ui.tsx`, and both the client components and the shared UI draw their colors, spacing, and type scale from the single Tailwind v4 `@theme` block in `app/globals.css`. There's no API layer and no database — `lib/fixtures.ts` is the entire backend.
+
+### ⚙️ System layers
+
+| Layer | Name | What it does | Key files / tech |
+|---|---|---|---|
+| **Layer 1** | Presentation | Member-facing screens: score gauges, history charts, voice playback, forms. All interactivity (tabs, toggles, `speechSynthesis`) lives here as client components | [`app/`](app/) pages + `*Client.tsx` components, [React 19](https://react.dev/) |
+| **Layer 2** | Routing & lookup | Server components that `await` route `params`, resolve a group id to a fixture record, and call `notFound()` if it doesn't exist — before any client code runs | `page.tsx` files, [Next.js App Router](https://nextjs.org/docs/app), [`notFound()`](https://nextjs.org/docs/app/api-reference/functions/not-found) |
+| **Layer 3** | Shared UI & design tokens | Reusable `Badge`/`Button`/`Card`/`CircularGauge` components, all styled from one Tailwind v4 `@theme` block | [`components/ui.tsx`](components/ui.tsx), [`app/globals.css`](app/globals.css) |
+| **Layer 4** | Data | Typed fixture records standing in for a real backend — no API routes, no database, no network calls | [`lib/types.ts`](lib/types.ts), [`lib/fixtures.ts`](lib/fixtures.ts) |
 
 ## 🗃 Data model
 
