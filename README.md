@@ -14,7 +14,6 @@ Fair credit scores for women's Self-Help Groups (SHGs), explained out loud, in y
 - [Pages](#-pages)
 - [Routing map](#-routing-map)
 - [Technical architecture](#-technical-architecture)
-- [Design system & theming](#-design-system--theming)
 - [Data model](#-data-model)
 - [Accessibility](#-accessibility)
 - [Tech stack](#️-tech-stack)
@@ -62,7 +61,7 @@ This section exists because it's easy for a prototype like this to sound like it
 
 ## 📱 Pages
 
-**Member-facing flow** (ported from the original [Stitch](https://stitch.withgoogle.com/) design exports):
+**Member-facing flow** (ported from the original [Google Stitch](https://stitch.withgoogle.com/) design exports):
 Welcome/onboarding → Home (select your SHG) → Group Details → Score Results → Score History (group/my view) → Listening to Explanation → Ask a Question → Question Submitted → How Your Score Works → Loan Next Steps → Language & Accessibility Settings → Score Still Building (empty state)
 
 **Added to complete the flow** (not in the original design set — see note below):
@@ -93,59 +92,9 @@ Login (phone entry) → OTP Verification → **Record a Repayment/Savings Entry*
 
 ## 🏗 Technical architecture
 
-Every group-scoped route follows the same **server/client split**: a `page.tsx` server component awaits the (Promise-based, [Next.js 16](https://nextjs.org/blog/next-16)) route `params`, looks the group up in the fixtures, calls [`notFound()`](https://nextjs.org/docs/app/api-reference/functions/not-found) if it doesn't exist, and hands the typed data down to a co-located `*Client.tsx` component that owns all `useState`/interactivity. This keeps data-lookup and 404-handling on the server while every button, tab, and form stays a normal React client component.
+![SakhiScore architecture](assets/architecture.png)
 
-```mermaid
-flowchart TD
-    subgraph Browser
-        UI[React Client Components<br/>useState, tabs, forms, speechSynthesis]
-    end
-
-    subgraph "Next.js App Router (Server)"
-        Page["page.tsx<br/>awaits params, looks up group, notFound()"]
-    end
-
-    subgraph "Data layer (no backend)"
-        Types["lib/types.ts<br/>Group · Member · TimelineEvent · ScoreHistoryPoint"]
-        Fixtures["lib/fixtures.ts<br/>hand-written fixture records"]
-    end
-
-    subgraph "Shared UI"
-        Components["components/ui.tsx<br/>Badge · Button · Card · CircularGauge"]
-    end
-
-    subgraph "Design tokens"
-        Theme["app/globals.css<br/>Tailwind v4 @theme block"]
-    end
-
-    Page -->|getGroup(id)| Fixtures
-    Fixtures -->|typed by| Types
-    Page -->|props| UI
-    UI --> Components
-    Components --> Theme
-    UI --> Theme
-```
-
-A few deliberate choices worth calling out:
-
-- **No API routes, no database.** [`lib/fixtures.ts`](lib/fixtures.ts) is the entire backend. `getGroup(id)` is a plain array lookup. This is a prototype of the *interface*, not a claim to have built a scoring engine.
-- **Gauges and charts are computed, not drawn.** [`CircularGauge`](components/ui.tsx) in `components/ui.tsx` derives `stroke-dasharray`/`stroke-dashoffset` from `2 * Math.PI * r`, and the score-history line chart maps each fixture point to real SVG coordinates — neither was copied as a static path from the original design export.
-- **Fonts and icons load via `<link>` tags**, not [`next/font/google`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts), specifically to avoid a build-time network dependency inside sandboxed CI/build environments.
-- **[`next.config.ts`](next.config.ts) has Next 16's `cacheComponents` flag off.** It's on by default in a fresh `create-next-app` scaffold and requires every dynamic `params`/`searchParams` read to be wrapped in `<Suspense>`; for a small fixture-driven prototype like this, the extra ceremony wasn't worth it, so it's turned off deliberately rather than worked around page-by-page.
-
-## 🎨 Design system & theming
-
-All design tokens live in one [`@theme`](https://tailwindcss.com/docs/theme) block in [`app/globals.css`](app/globals.css) — [Tailwind CSS v4](https://tailwindcss.com/blog/tailwindcss-v4) uses CSS-native configuration instead of `tailwind.config.ts`, so there is no separate config file to keep in sync.
-
-| Token group | Examples | Source |
-|---|---|---|
-| Color | `--color-light-primary`, `--color-light-success-container`, `--color-light-surface-container-high` | Ported 1:1 from the design system doc, including its `light-` prefix |
-| Radius | `--radius-sm` … `--radius-full` | |
-| Spacing | `--spacing-gutter-xs` … `--spacing-gutter-xl`, `--spacing-page-margin` | |
-| Typography | `--font-display`, `--font-headline`, `--font-body`; `--text-headline-lg` + bundled `--text-headline-lg--line-height` | Mapped to [Capriola](https://fonts.google.com/specimen/Capriola) (display/headline) and [Andika](https://fonts.google.com/specimen/Andika) (body/label) |
-| Motion | `--duration-state-change`, `--ease-surface-enter` | |
-
-The `light-` prefix was deliberately **not** renamed when porting from the original [Stitch](https://stitch.withgoogle.com/) HTML exports — every `bg-light-primary`, `text-light-on-surface-variant`, etc. class name in the ported React components works unchanged against this theme, which was the whole point of keeping it.
+Every group-scoped route follows the same **server/client split**: a `page.tsx` server component looks up the group from `lib/fixtures.ts` (typed by `lib/types.ts`) and passes it down as props to a client component that owns all interactivity (`useState`, tabs, forms, `speechSynthesis`). Shared pieces like `Badge`, `Button`, `Card`, and `CircularGauge` live in `components/ui.tsx`, and both the client components and the shared UI draw their colors, spacing, and type scale from the single Tailwind v4 `@theme` block in `app/globals.css`. There's no API layer and no database — `lib/fixtures.ts` is the entire backend.
 
 ## 🗃 Data model
 
