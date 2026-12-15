@@ -18,33 +18,59 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ---
 
-## Project overview
+# Project guide for agents
 
-SakhiScore is a fixture-data-only Next.js/React prototype — a member-facing UI for SHG (Self-Help Group) credit scores, ported from a set of Google Stitch-exported static HTML pages into real App Router pages. There is no backend, no database, no auth. See [`README.md`](README.md) for the full product description, architecture diagram, and honest positioning against real prior art.
+## 📋 Overview
 
-## Conventions an agent working in this repo should follow
+| | |
+|---|---|
+| **What it is** | A fixture-data-only Next.js/React prototype — a member-facing UI for SHG (Self-Help Group) credit scores |
+| **Origin** | Ported from a set of Google Stitch-exported static HTML pages into real App Router pages |
+| **Backend** | None — `lib/fixtures.ts` is the entire data layer |
+| **Auth** | None — `/login` and `/login/verify` exist as UI only, no real session |
+| **Full product docs** | See [`README.md`](README.md) for the product description, feature table, and honest positioning against real prior art |
 
-- **Server/client split on every group-scoped route.** `app/groups/[groupId]/<route>/page.tsx` is always a server component: it `await`s `params` (a `Promise` in Next.js 16), looks the group up with `getGroup(id)` from `lib/fixtures.ts`, and calls `notFound()` if it's missing. All interactivity (`useState`, event handlers, `speechSynthesis`) lives in a co-located `*Client.tsx` component that the server page renders. Don't put `"use client"` directly on a `page.tsx` that needs `params` — follow the existing pattern instead (see `app/groups/[groupId]/score/page.tsx` + `ScoreResultsClient.tsx` for the clearest example).
-- **All data lives in `lib/fixtures.ts`.** Don't invent new mock data inline in a component — add it to the typed `GROUPS` array so every page reads from the same source and stays internally consistent.
-- **Reuse `components/ui.tsx`** (`Badge`, `Button`, `LinkButton`, `BackLink`, `Brand`, `Card`, `CircularGauge`) instead of rebuilding button/badge/card markup per page. If a new shared pattern emerges across 2+ pages, add it there rather than duplicating.
-- **Tailwind v4, no config file.** All design tokens are in the `@theme` block in `app/globals.css`. Add new tokens there, not in a `tailwind.config.ts` (there isn't one — Tailwind v4 is CSS-native config). Keep the `light-` prefix on color tokens; it exists so the original Google Stitch export's class names work unchanged.
-- **Fonts and icons load via `<link>` tags in `app/layout.tsx`**, not `next/font/google`. Don't "fix" this to use `next/font` — it's deliberate, to avoid a build-time network dependency in sandboxed environments.
-- **`next.config.ts` has `cacheComponents` off on purpose.** Next 16's Cache Components feature (on by default in a fresh scaffold) requires every dynamic `params`/`searchParams` read to be wrapped in `<Suspense>`. For this fixture-driven prototype that ceremony isn't worth it everywhere, so it's turned off at the config level rather than patched page-by-page. Re-enabling it will break the build until every dynamic route is wrapped.
-- **Gauges and charts are computed, not hand-drawn.** `CircularGauge` in `components/ui.tsx` derives SVG arc length from `2 * Math.PI * r`; the score-history line chart in `ScoreHistoryClient.tsx` maps fixture points to real coordinates. Don't replace either with a hardcoded SVG path copied from a design tool — that was explicitly avoided when porting from the original static HTML.
+## 🏗 Architecture at a glance
 
-## Common commands
+![SakhiScore architecture](assets/architecture.png)
 
-```bash
-npm install        # install deps
-npm run dev         # Turbopack dev server, http://localhost:3000
-npm run build        # production build (also runs tsc)
-npx tsc --noEmit     # typecheck only, faster than a full build
-npx eslint .         # lint
-```
+Every group-scoped route is a **server page that hands typed data to a client component** — see the pattern table below before writing a new route.
 
-## Before considering a change done
+| Layer | Lives in | Owns |
+|---|---|---|
+| Routing & lookup | `page.tsx` (server component) | `await params`, `getGroup(id)`, `notFound()` |
+| Interactivity | `*Client.tsx` (client component) | `useState`, tabs, forms, `speechSynthesis` |
+| Shared UI | [`components/ui.tsx`](components/ui.tsx) | `Badge`, `Button`, `LinkButton`, `BackLink`, `Brand`, `Card`, `CircularGauge` |
+| Design tokens | [`app/globals.css`](app/globals.css) | The single Tailwind v4 `@theme` block |
+| Data | [`lib/types.ts`](lib/types.ts), [`lib/fixtures.ts`](lib/fixtures.ts) | `Group`/`Member`/etc. types, the `GROUPS` array, `getGroup()` |
 
-1. `npx tsc --noEmit` — must be clean
-2. `npx eslint .` — should have zero errors (the only expected warnings are the two `@next/next/no-page-custom-font` / `google-font-display` warnings from the deliberate `<link>`-tag font loading, see above)
-3. `npm run build` — must complete and list every route you expect (watch for a route accidentally becoming server-only dynamic `ƒ` vs. static `○` if that matters for the change)
-4. If you touched a page with meaningful visual state, actually look at it (screenshot or open it) rather than asserting it renders correctly from reading the code
+## ✅ Conventions to follow
+
+| Convention | Do this | Don't do this |
+|---|---|---|
+| **Server/client split** | Keep `params` lookup + `notFound()` in `page.tsx`; put all `useState`/interactivity in a co-located `*Client.tsx` (see `app/groups/[groupId]/score/page.tsx` + `ScoreResultsClient.tsx` for the clearest example) | Put `"use client"` directly on a `page.tsx` that needs `params` |
+| **Data** | Add new mock data to the typed `GROUPS` array in `lib/fixtures.ts` | Invent inline mock data inside a component |
+| **Shared UI** | Reuse `Badge`/`Button`/`LinkButton`/`BackLink`/`Brand`/`Card`/`CircularGauge` from `components/ui.tsx`; add a new shared pattern there once it appears on 2+ pages | Duplicate button/badge/card markup per page |
+| **Styling** | Add new design tokens to the `@theme` block in `app/globals.css`; keep the `light-` prefix on color tokens | Create a `tailwind.config.ts` (there isn't one — Tailwind v4 is CSS-native config) |
+| **Fonts/icons** | Leave them loading via `<link>` tags in `app/layout.tsx` | "Fix" this to use `next/font/google` — it's deliberate, to avoid a build-time network dependency in sandboxed environments |
+| **`next.config.ts`** | Leave `cacheComponents` off | Re-enable it without wrapping every dynamic `params`/`searchParams` read in `<Suspense>` first — it will break the build |
+| **Gauges/charts** | Compute SVG arcs/coordinates from real values (`2 * Math.PI * r`, fixture points mapped to coordinates) | Hardcode an SVG path copied from a design tool |
+
+## 💻 Common commands
+
+| Command | Purpose |
+|---|---|
+| `npm install` | Install dependencies |
+| `npm run dev` | Turbopack dev server at `http://localhost:3000` |
+| `npm run build` | Production build (also runs `tsc`) |
+| `npx tsc --noEmit` | Typecheck only — faster than a full build |
+| `npx eslint .` | Lint |
+
+## 🔍 Before considering a change done
+
+| Step | Command | Must show |
+|---|---|---|
+| 1. Typecheck | `npx tsc --noEmit` | No output / zero errors |
+| 2. Lint | `npx eslint .` | Zero errors (only expected warnings: `@next/next/no-page-custom-font` and `google-font-display`, from the deliberate `<link>`-tag font loading) |
+| 3. Build | `npm run build` | Completes, lists every route you expect (watch for a route unexpectedly flipping from static `○` to dynamic `ƒ`) |
+| 4. Look at it | Screenshot or open the page in a browser | Don't assert a visual change renders correctly from reading the code alone |
