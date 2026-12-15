@@ -1,6 +1,6 @@
 ![SakhiScore](assets/banner.png)
 
-[![Next.js](https://img.shields.io/badge/Next.js-16.5-black)](https://nextjs.org/) [![React](https://img.shields.io/badge/React-19-61dafb)](https://react.dev/) [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6)](https://www.typescriptlang.org/) [![Tailwind CSS](https://img.shields.io/badge/Tailwind-v4-38bdf8)](https://tailwindcss.com/) [![Status: prototype](https://img.shields.io/badge/status-prototype-orange)](#️-what-this-is--isnt)
+[![Next.js](https://img.shields.io/badge/Next.js-16.5-black)](https://nextjs.org/) [![React](https://img.shields.io/badge/React-19-61dafb)](https://react.dev/) [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6)](https://www.typescriptlang.org/) [![Tailwind CSS](https://img.shields.io/badge/Tailwind-v4-38bdf8)](https://tailwindcss.com/) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Status: prototype](https://img.shields.io/badge/status-prototype-orange)](#️-what-this-is--isnt)
 
 # SakhiScore — Community Banking
 
@@ -9,6 +9,7 @@ Fair credit scores for women's Self-Help Groups (SHGs), explained out loud, in y
 ## 📑 Contents
 
 - [What is SakhiScore?](#-what-is-sakhiscore)
+- [What this proves](#-what-this-proves)
 - [Where this sits (honest positioning)](#-where-this-sits-honest-positioning)
 - [Screenshots](#-screenshots)
 - [Pages](#-pages)
@@ -19,6 +20,7 @@ Fair credit scores for women's Self-Help Groups (SHGs), explained out loud, in y
 - [Tech stack](#️-tech-stack)
 - [Local development](#-local-development)
 - [Project structure](#-project-structure)
+- [What's in the box](#-whats-in-the-box)
 - [Known limitations & roadmap](#-known-limitations--roadmap)
 - [What this is / isn't](#️-what-this-is--isnt)
 - [License](#-license)
@@ -42,6 +44,15 @@ It is built around one real gap: India has serious, large-scale institutional wo
 | ✍️ **Record a repayment/savings entry** | The one page none of the design mockups included — because *displaying* a score is only half the app | [`record/RecordClient.tsx`](app/groups/%5BgroupId%5D/record/RecordClient.tsx) | Added gap-filling page — see [Known limitations](#-known-limitations--roadmap) |
 | 🗣 **Ask a question, by voice or text** | Quick-question pills, free-text box, and a mic toggle that announces listening state | [`ask/AskClient.tsx`](app/groups/%5BgroupId%5D/ask/AskClient.tsx) | `aria-live="polite"` status announcement |
 | 🧭 **Score-still-building empty state** | Groups without enough repayment cycles get an honest progress view instead of a fake score | [`score/building/page.tsx`](app/groups/%5BgroupId%5D/score/building/page.tsx) | Redirect driven by `Group.status` |
+
+## ✅ What this proves
+
+Stated plainly, the way the rest of this README tries to be:
+
+- **A complete design system can be ported 1:1.** All 38 color tokens, the full type scale, spacing, and motion values from the original design doc are in [`app/globals.css`](app/globals.css)'s `@theme` block under their original names — nothing was renamed, so every class name from the 12 given [Google Stitch](https://stitch.withgoogle.com/) exports worked unchanged in the React port.
+- **The one real functional gap got found, not papered over.** Every given page *displays* a score; none of them *capture* the data a score is computed from. [`record/RecordClient.tsx`](app/groups/%5BgroupId%5D/record/RecordClient.tsx) exists because that gap was worth naming instead of quietly ignoring.
+- **Every claim about novelty is checked against something real**, not asserted. See the table directly below — e-Shakti, the Grameen Credit Score scheme, Hello Ujjivan, SHG Sahayak, and Banking BHASHINI are all real, with links, and each one narrows what SakhiScore can honestly claim to add.
+- **It typechecks, lints clean, and builds** — `npx tsc --noEmit`, `npx eslint .`, and `npm run build` all pass with zero errors, which is a lower bar than "looks right in a screenshot" but one a lot of prototypes skip anyway.
 
 ## 🧭 Where this sits (honest positioning)
 
@@ -189,6 +200,20 @@ lib/
 assets/                               # Banner + screenshots used in this README
 ```
 
+## 📦 What's in the box
+
+| File | Role |
+|---|---|
+| [`app/layout.tsx`](app/layout.tsx) | Root layout — metadata, Google Fonts + Material Symbols `<link>` tags |
+| [`app/globals.css`](app/globals.css) | The entire Tailwind v4 `@theme` token block — colors, spacing, type scale, motion |
+| [`components/ui.tsx`](components/ui.tsx) | Shared `Badge`, `Button`, `LinkButton`, `BackLink`, `Brand`, `Card`, `CircularGauge` |
+| [`lib/types.ts`](lib/types.ts) | `Group`, `Member`, `TimelineEvent`, `ScoreHistoryPoint` type definitions |
+| [`lib/fixtures.ts`](lib/fixtures.ts) | The entire "backend" — five typed `Group` records plus `getGroup()` and `QUICK_QUESTIONS` |
+| [`score/ScoreResultsClient.tsx`](app/groups/%5BgroupId%5D/score/ScoreResultsClient.tsx) | Group + individual gauges, "what helped" list — the main score view |
+| [`score/history/ScoreHistoryClient.tsx`](app/groups/%5BgroupId%5D/score/history/ScoreHistoryClient.tsx) | Group/my-view tabs, computed line charts, event timelines |
+| [`record/RecordClient.tsx`](app/groups/%5BgroupId%5D/record/RecordClient.tsx) | The added repayment/savings entry form — the one real functional gap |
+| [`AGENTS.md`](AGENTS.md) | Conventions for any agent (human or AI) picking this codebase up next |
+
 ## 🧩 Known limitations & roadmap
 
 - **No real backend.** Everything resets on reload; there's no persistence layer behind [`lib/fixtures.ts`](lib/fixtures.ts).
@@ -207,4 +232,4 @@ assets/                               # Banner + screenshots used in this README
 
 ## 📄 License
 
-Prototype for demonstration purposes.
+[MIT](LICENSE) — see [`LICENSE`](LICENSE) for the full text.
