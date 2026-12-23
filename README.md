@@ -1,4 +1,8 @@
 <p align="center">
+  <img src="docs/assets/hero-banner.png" alt="Haz-Track — report a hazard, dispute a false fix, make the reopen count permanent" width="900">
+</p>
+
+<p align="center">
   <img src="public/brand/lockup-maroon-transparent.png" alt="Haz-Track" width="360">
 </p>
 
