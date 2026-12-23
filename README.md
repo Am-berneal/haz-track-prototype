@@ -2,10 +2,6 @@
   <img src="docs/assets/hero-banner.png" alt="Haz-Track — report a hazard, dispute a false fix, make the reopen count permanent" width="900">
 </p>
 
-<p align="center">
-  <img src="public/brand/lockup-maroon-transparent.png" alt="Haz-Track" width="360">
-</p>
-
 <h1 align="center">Haz-Track 🛣️📸</h1>
 <p align="center"><strong>A Pre-Crash Hazard Accountability Prototype</strong><br>
 Making Road-Hazard Closures Independently Verifiable, Not Just Claimed</p>
