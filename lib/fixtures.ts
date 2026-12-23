@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import { Agency, HazardReport } from "./types";
 import { assignReport, closeReport, createReport, reopenReport, resetIdCounter, submitFix } from "./logic";
 
@@ -103,3 +104,198 @@ export function buildSeedReports(): HazardReport[] {
 
   return reports;
 }
+=======
+import { Group, QuickQuestion } from "./types";
+
+// Mock data only — this prototype has no backend. Figures mirror the
+// sample data baked into the original Stitch-exported HTML pages so the
+// screens stay internally consistent with each other (e.g. "78 out of
+// 100" on Score Results matches the "64 → 78" trend on Score History).
+export const GROUPS: Group[] = [
+  {
+    id: "lakshmi-mahila-mandal",
+    name: "Lakshmi Mahila Mandal",
+    memberCount: 14,
+    activeSince: "June 2025",
+    status: "scored",
+    groupScore: 78,
+    groupScoreLabel: "Strong standing",
+    groupScoreStatus: "strong",
+    groupRepaymentRate: "94%",
+    monthsActive: 18,
+    individualScore: 74,
+    individualScoreLabel: "Good standing",
+    individualScoreStatus: "good",
+    whatHelped: [
+      "Steady repayment history across all 14 members",
+      "Group has been active 18 months without missed meetings",
+      "Regular monthly savings kept in the group account",
+    ],
+    estimatedLoanRange: "₹20,000 – ₹50,000",
+    members: [
+      { id: "kamla-devi", name: "Kamla Devi", scoreLabel: "Strong", scoreBarFraction: 0.83 },
+      { id: "sunita-kumari", name: "Sunita Kumari", scoreLabel: "Strong", scoreBarFraction: 0.92 },
+      { id: "meena-verma", name: "Meena Verma", scoreLabel: "Building", scoreBarFraction: 0.58 },
+      { id: "radha-patel", name: "Radha Patel", scoreLabel: "Strong", scoreBarFraction: 0.75 },
+      { id: "asha-yadav", name: "Asha Yadav", scoreLabel: "Strong", scoreBarFraction: 0.83 },
+      { id: "geeta-sharma", name: "Geeta Sharma", scoreLabel: "Building", scoreBarFraction: 0.67 },
+    ],
+    groupTimeline: [
+      {
+        date: "10 Nov 2026",
+        icon: "check_circle",
+        tone: "success",
+        title: "Loan fully repaid",
+        description: "Group repaid the community tailoring loan on schedule.",
+      },
+      {
+        date: "15 Aug 2026",
+        icon: "trending_up",
+        tone: "success",
+        title: "3 on-time cycles reached",
+        description: "All 14 members completed three straight monthly repayments.",
+      },
+      {
+        date: "02 May 2026",
+        icon: "schedule",
+        tone: "warning",
+        title: "Missed payment recorded",
+        description: "One installment was 5 days late and settled the following week.",
+      },
+      {
+        date: "12 Jan 2026",
+        icon: "person_add",
+        tone: "neutral",
+        title: "New member joined",
+        description: "Geeta Sharma joined the group, bringing total membership to 14.",
+      },
+    ],
+    myTimeline: [
+      {
+        date: "05 Nov 2026",
+        icon: "check_circle",
+        tone: "success",
+        title: "On-time repayment",
+        description: "Your monthly loan installment was recorded on time.",
+      },
+      {
+        date: "14 Jul 2026",
+        icon: "savings",
+        tone: "success",
+        title: "6 months steady savings",
+        description: "Completed six straight months of regular SHG savings.",
+      },
+      {
+        date: "18 Mar 2026",
+        icon: "account_balance_wallet",
+        tone: "neutral",
+        title: "First loan cycle started",
+        description: "Started your sewing machine loan through the group.",
+      },
+    ],
+    groupScoreHistory: [
+      { monthLabel: "Jan", score: 64 },
+      { monthLabel: "Feb", score: 63 },
+      { monthLabel: "Mar", score: 62 },
+      { monthLabel: "Apr", score: 61 },
+      { monthLabel: "May", score: 57 },
+      { monthLabel: "Jun", score: 60 },
+      { monthLabel: "Jul", score: 65 },
+      { monthLabel: "Aug", score: 68 },
+      { monthLabel: "Sep", score: 70 },
+      { monthLabel: "Oct", score: 71 },
+      { monthLabel: "Nov", score: 72 },
+      { monthLabel: "Dec", score: 78 },
+    ],
+    myScoreHistory: [
+      { monthLabel: "Jan", score: 60 },
+      { monthLabel: "Feb", score: 61 },
+      { monthLabel: "Mar", score: 62 },
+      { monthLabel: "Apr", score: 64 },
+      { monthLabel: "May", score: 65 },
+      { monthLabel: "Jun", score: 66 },
+      { monthLabel: "Jul", score: 68 },
+      { monthLabel: "Aug", score: 69 },
+      { monthLabel: "Sep", score: 70 },
+      { monthLabel: "Oct", score: 71 },
+      { monthLabel: "Nov", score: 72 },
+      { monthLabel: "Dec", score: 74 },
+    ],
+  },
+  {
+    id: "savitri-bai-shg",
+    name: "Savitri Bai SHG",
+    memberCount: 11,
+    activeSince: "March 2026",
+    status: "building",
+    cyclesCompleted: 1,
+    cyclesNeeded: 2,
+  },
+  {
+    id: "narmada-sakhi-sangh",
+    name: "Narmada Sakhi Sangh",
+    memberCount: 18,
+    activeSince: "September 2024",
+    status: "scored",
+    groupScore: 82,
+    groupScoreLabel: "Strong standing",
+    groupScoreStatus: "strong",
+    groupRepaymentRate: "96%",
+    monthsActive: 27,
+    individualScore: 80,
+    individualScoreLabel: "Strong standing",
+    individualScoreStatus: "strong",
+    whatHelped: [
+      "Highest repayment consistency across all groups in this block",
+      "27 months active with zero missed meetings",
+    ],
+    estimatedLoanRange: "₹30,000 – ₹70,000",
+    members: [],
+    groupTimeline: [],
+    myTimeline: [],
+    groupScoreHistory: [],
+    myScoreHistory: [],
+  },
+  {
+    id: "kaveri-udyogini-group",
+    name: "Kaveri Udyogini Group",
+    memberCount: 12,
+    activeSince: "January 2025",
+    status: "scored",
+    groupScore: 71,
+    groupScoreLabel: "Strong standing",
+    groupScoreStatus: "strong",
+    groupRepaymentRate: "88%",
+    monthsActive: 14,
+    individualScore: 69,
+    individualScoreLabel: "Good standing",
+    individualScoreStatus: "good",
+    whatHelped: ["Steady monthly savings", "No missed meetings in the last 14 months"],
+    estimatedLoanRange: "₹15,000 – ₹40,000",
+    members: [],
+    groupTimeline: [],
+    myTimeline: [],
+    groupScoreHistory: [],
+    myScoreHistory: [],
+  },
+  {
+    id: "tulsi-gramin-bachat",
+    name: "Tulsi Gramin Bachat",
+    memberCount: 16,
+    activeSince: "May 2026",
+    status: "building",
+    cyclesCompleted: 1,
+    cyclesNeeded: 2,
+  },
+];
+
+export function getGroup(id: string): Group | undefined {
+  return GROUPS.find((g) => g.id === id);
+}
+
+export const QUICK_QUESTIONS: QuickQuestion[] = [
+  "Why is my score different from my group's?",
+  "How can I improve it?",
+  "Something in my group's record looks incorrect.",
+];
+>>>>>>> e7fc8a23b4f9b31916e70e6a42439f233a9c7af6
