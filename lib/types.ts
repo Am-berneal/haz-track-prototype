@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 // Core data model for the hazard-accountability prototype.
 // Scope note: this models the mechanism that extends iRAD's existing
 // crash-response workflow (officer alert -> site visit -> logged outcome)
@@ -45,6 +44,11 @@ export interface HazardReport {
   status: ReportStatus;
   history: StatusEvent[];
   reopenCount: number; // the core accountability signal
+  // Optional: an anonymous, per-browser id (lib/anonId.ts), not a real user
+  // account — there is no auth in this prototype. Lets "My Reports" filter
+  // to reports submitted from this browser without pretending to have
+  // real identity/auth. Undefined on seed data (nobody "submitted" those).
+  reporterId?: string;
 }
 
 export interface AgencyStats {
@@ -55,53 +59,35 @@ export interface AgencyStats {
   totalReopens: number;
   reportsReopenedTwicePlus: number;
 }
-=======
-export type ScoreStatus = "strong" | "good" | "building" | "needs-care";
 
-export type Member = {
+// A near-miss is a distinct, smaller report type (Idea 3 in
+// FEATURE-RESEARCH.md): "a vehicle almost hit me," not "this place is
+// broken." No fix workflow, no proof-of-fix photo (nothing to photograph) —
+// deliberately: the value is in the pattern across many reports, not in any
+// single one being independently verified. See FEATURE-RESEARCH.md for why
+// that's a named, accepted limitation rather than an oversight.
+export type NearMissManeuver =
+  | "unsafe_overtake"
+  | "no_space_at_junction"
+  | "ran_crossing"
+  | "other";
+
+export type NearMissVehicleType =
+  | "two_wheeler"
+  | "car"
+  | "bus"
+  | "truck"
+  | "auto_rickshaw"
+  | "unknown";
+
+export interface NearMissReport {
   id: string;
-  name: string;
-  scoreLabel: "Strong" | "Building";
-  scoreBarFraction: number; // 0..1, matches the small inline bar on each member card
-};
-
-export type TimelineEvent = {
-  date: string; // display string, e.g. "10 Nov 2026"
-  icon: string; // Material Symbols icon name
-  tone: "success" | "warning" | "neutral";
-  title: string;
-  description: string;
-};
-
-export type ScoreHistoryPoint = {
-  monthLabel: string;
-  score: number;
-};
-
-export type Group = {
-  id: string;
-  name: string;
-  memberCount: number;
-  activeSince: string;
-  status: "scored" | "building"; // "building" = not enough cycles yet, routes to the empty state
-  groupScore?: number;
-  groupScoreLabel?: string;
-  groupScoreStatus?: ScoreStatus;
-  groupRepaymentRate?: string;
-  monthsActive?: number;
-  individualScore?: number;
-  individualScoreLabel?: string;
-  individualScoreStatus?: ScoreStatus;
-  whatHelped?: string[];
-  cyclesCompleted?: number;
-  cyclesNeeded?: number;
-  members?: Member[];
-  groupTimeline?: TimelineEvent[];
-  myTimeline?: TimelineEvent[];
-  groupScoreHistory?: ScoreHistoryPoint[];
-  myScoreHistory?: ScoreHistoryPoint[];
-  estimatedLoanRange?: string;
-};
-
-export type QuickQuestion = string;
->>>>>>> e7fc8a23b4f9b31916e70e6a42439f233a9c7af6
+  maneuver: NearMissManeuver;
+  otherDescription?: string; // required when maneuver === "other"
+  vehicleType?: NearMissVehicleType;
+  lat: number;
+  lng: number;
+  locationLabel: string;
+  reportedAt: string; // ISO timestamp
+  reporterId?: string;
+}

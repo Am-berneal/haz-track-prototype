@@ -37,7 +37,7 @@ export default function NewReportPage() {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+     
     getAgencies().then(setAgencies);
   }, []);
 
@@ -93,7 +93,7 @@ export default function NewReportPage() {
   }
 
   return (
-    <main className="max-w-xl mx-auto px-4 py-8 w-full">
+    <main className="max-w-xl mx-auto px-4 py-8 w-full animate-fade-up">
       <div className="rounded-2xl bg-gradient-to-br from-maroon-700 to-maroon-800 px-6 py-5 mb-6 shadow-sm">
         <h1 className="text-2xl font-semibold text-white mb-1">Report a hazard</h1>
         <p className="text-sm" style={{ color: "#f3d9e0" }}>
@@ -141,7 +141,7 @@ export default function NewReportPage() {
             <button
               type="button"
               onClick={useMyLocation}
-              className="text-xs px-3 py-1.5 border border-gold-500 text-gold-700 bg-gold-50 rounded-md hover:bg-gold-100 font-medium"
+              className="text-xs px-3 py-1.5 border border-gold-500 text-gold-700 bg-gold-50 rounded-md hover:bg-gold-100 font-medium transition-transform hover:scale-105 active:scale-95"
             >
               Use my GPS location
             </button>
@@ -184,7 +184,7 @@ export default function NewReportPage() {
         <button
           type="submit"
           disabled={submitting}
-          className="px-5 py-2.5 bg-maroon-700 text-white rounded-md text-sm font-semibold hover:bg-maroon-800 shadow disabled:opacity-60 disabled:cursor-not-allowed"
+          className="px-5 py-2.5 bg-maroon-700 text-white rounded-md text-sm font-semibold hover:bg-maroon-800 shadow disabled:opacity-60 disabled:cursor-not-allowed transition-all hover:shadow-md active:scale-[0.99]"
         >
           {submitting ? "Submitting…" : "Submit report"}
         </button>

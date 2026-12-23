@@ -31,8 +31,9 @@ export default function ReportDetailPage({ params }: { params: Promise<{ id: str
   useEffect(() => {
     // Bootstrapping client state from the real backend (app/api/*) on mount
     // — the documented exception to "don't setState in effects".
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+     
     getAgencies().then(setAgencies);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     refresh();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
@@ -62,12 +63,12 @@ export default function ReportDetailPage({ params }: { params: Promise<{ id: str
   }
 
   return (
-    <main className="max-w-2xl mx-auto px-4 py-8 w-full">
+    <main className="max-w-2xl mx-auto px-4 py-8 w-full animate-fade-up">
       <Link href="/" className="text-sm text-maroon-700 font-medium hover:underline">
         ← Back to dashboard
       </Link>
 
-      <div className="mt-3 flex items-start justify-between gap-3 bg-white rounded-xl border border-neutral-200 shadow-sm px-5 py-4">
+      <div className="hover-lift mt-3 flex items-start justify-between gap-3 bg-white rounded-xl border border-neutral-200 shadow-sm px-5 py-4">
         <div>
           <h1 className="text-xl font-semibold">{report.locationLabel}</h1>
           <p className="text-sm text-neutral-500">{agencyName}</p>
@@ -132,7 +133,7 @@ export default function ReportDetailPage({ params }: { params: Promise<{ id: str
         {(report.status === "reported" || report.status === "reopened") && (
           <button
             onClick={() => runAction(() => doAssign(report.id))}
-            className="px-3.5 py-1.5 bg-sky-600 text-white rounded-md text-sm font-medium hover:bg-sky-700 shadow"
+            className="px-3.5 py-1.5 bg-sky-600 text-white rounded-md text-sm font-medium hover:bg-sky-700 shadow transition-all hover:shadow-md active:scale-95"
           >
             {report.status === "reopened" ? "Re-assign to agency" : "Assign to agency"}
           </button>
@@ -153,7 +154,7 @@ export default function ReportDetailPage({ params }: { params: Promise<{ id: str
             />
             <button
               onClick={() => runAction(() => doSubmitFix(report.id, FIX_PLACEHOLDER, fixNote || undefined))}
-              className="px-3.5 py-1.5 bg-gold-600 text-white rounded-md text-sm font-medium hover:bg-gold-700 shadow"
+              className="px-3.5 py-1.5 bg-gold-600 text-white rounded-md text-sm font-medium hover:bg-gold-700 shadow transition-all hover:shadow-md active:scale-95"
             >
               Submit fix with photo
             </button>
@@ -163,7 +164,7 @@ export default function ReportDetailPage({ params }: { params: Promise<{ id: str
         {report.status === "fix_submitted" && (
           <button
             onClick={() => runAction(() => doClose(report.id))}
-            className="px-3.5 py-1.5 bg-emerald-600 text-white rounded-md text-sm font-medium hover:bg-emerald-700 shadow"
+            className="px-3.5 py-1.5 bg-emerald-600 text-white rounded-md text-sm font-medium hover:bg-emerald-700 shadow transition-all hover:shadow-md active:scale-95"
           >
             Verify &amp; close
           </button>
@@ -184,7 +185,7 @@ export default function ReportDetailPage({ params }: { params: Promise<{ id: str
             />
             <button
               onClick={() => runAction(() => doReopen(report.id, reopenReason))}
-              className="px-3.5 py-1.5 bg-maroon-700 text-white rounded-md text-sm font-semibold hover:bg-maroon-800 shadow"
+              className="px-3.5 py-1.5 bg-maroon-700 text-white rounded-md text-sm font-semibold hover:bg-maroon-800 shadow transition-all hover:shadow-md active:scale-95"
             >
               Dispute this closure
             </button>

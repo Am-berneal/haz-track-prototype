@@ -1,147 +1,147 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { Brand } from "@/components/ui";
+import { motion } from "framer-motion";
+import { resetDemoData } from "@/lib/apiClient";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { LANGUAGES } from "@/lib/i18n/translations";
 
-const LANGUAGES = [
-  { code: "en", label: "English", native: "English" },
-  { code: "hi", label: "Hindi", native: "हिन्दी" },
-  { code: "ta", label: "Tamil", native: "தமிழ்" },
-  { code: "te", label: "Telugu", native: "తెలుగు" },
-  { code: "bn", label: "Bengali", native: "বাংলা" },
-];
+export default function SettingsPage() {
+  const { language, setLanguage, t } = useLanguage();
+  const [resetting, setResetting] = useState(false);
+  const [resetDone, setResetDone] = useState(false);
+  const [notifyStatus, setNotifyStatus] = useState(true);
+  const [notifyNearMiss, setNotifyNearMiss] = useState(false);
 
-function Toggle({
-  checked,
-  onChange,
-  label,
-  description,
-}: {
-  checked: boolean;
-  onChange: (v: boolean) => void;
-  label: string;
-  description: string;
-}) {
+  async function handleReset() {
+    if (!window.confirm(t("settingsResetDataConfirm"))) return;
+    setResetting(true);
+    setResetDone(false);
+    try {
+      await resetDemoData();
+      setResetDone(true);
+    } finally {
+      setResetting(false);
+    }
+  }
+
   return (
-    <div className="flex items-start justify-between gap-gutter-md bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg">
-      <div className="flex flex-col gap-gutter-xs">
-        <span className="font-title text-title-md text-light-on-surface">{label}</span>
-        <span className="font-body text-body-md text-light-on-surface-variant text-pretty">{description}</span>
-      </div>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        aria-label={label}
-        onClick={() => onChange(!checked)}
-        className={`relative w-14 h-8 rounded-full shrink-0 transition-colors duration-state-change ease-state-change ${
-          checked ? "bg-light-primary" : "bg-light-surface-container-highest"
-        }`}
-      >
-        <span
-          className={`absolute top-1 w-6 h-6 rounded-full bg-light-surface-container-lowest shadow transition-all duration-state-change ease-state-change ${
-            checked ? "left-7" : "left-1"
-          }`}
-        />
-      </button>
-    </div>
+    <main className="max-w-xl mx-auto px-4 py-8 w-full animate-fade-up">
+      <header className="mb-6">
+        <h1 className="text-2xl font-semibold text-maroon-900">{t("settingsHeading")}</h1>
+      </header>
+
+      <section className="bg-white rounded-xl border border-neutral-200 p-5 shadow-sm mb-5">
+        <h2 className="text-sm font-bold uppercase tracking-wide text-maroon-700 mb-3">
+          {t("settingsLanguage")}
+        </h2>
+        <div className="flex gap-2">
+          {LANGUAGES.map((l) => (
+            <button
+              key={l.code}
+              onClick={() => setLanguage(l.code)}
+              className={`flex-1 px-4 py-2.5 rounded-lg border text-sm font-medium transition-all duration-150 ${
+                language === l.code
+                  ? "bg-maroon-700 text-white border-maroon-700 shadow-sm"
+                  : "bg-white text-neutral-700 border-neutral-300 hover:border-maroon-400 hover:scale-[1.02]"
+              }`}
+            >
+              {l.nativeLabel}
+            </button>
+          ))}
+        </div>
+        <p className="text-xs text-neutral-500 mt-2">{t("settingsLanguageNote")}</p>
+      </section>
+
+      <section className="bg-white rounded-xl border border-neutral-200 p-5 shadow-sm mb-5">
+        <h2 className="text-sm font-bold uppercase tracking-wide text-maroon-700 mb-3">
+          Notifications
+        </h2>
+        <div className="space-y-3">
+          <ToggleRow
+            label="Notify me when my report changes status"
+            checked={notifyStatus}
+            onChange={setNotifyStatus}
+          />
+          <ToggleRow
+            label="Notify me about near-miss hotspots near me"
+            checked={notifyNearMiss}
+            onChange={setNotifyNearMiss}
+          />
+        </div>
+        <p className="text-xs text-neutral-400 mt-3">
+          Demo only — this prototype has no push/notification backend; toggles aren&apos;t persisted.
+        </p>
+      </section>
+
+      <section className="bg-white rounded-xl border border-neutral-200 p-5 shadow-sm mb-5">
+        <h2 className="text-sm font-bold uppercase tracking-wide text-maroon-700 mb-3">
+          {t("settingsDataHeading")}
+        </h2>
+        <button
+          onClick={handleReset}
+          disabled={resetting}
+          className="px-4 py-2 rounded-md border border-maroon-300 text-maroon-700 bg-maroon-50 text-sm font-semibold hover:bg-maroon-100 disabled:opacity-60 transition-transform hover:scale-[1.02] active:scale-95"
+        >
+          {resetting ? "…" : t("settingsResetData")}
+        </button>
+        <p className="text-xs text-neutral-500 mt-2">{t("settingsResetDataNote")}</p>
+        {resetDone && (
+          <motion.p
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="text-xs font-semibold text-emerald-700 mt-2"
+          >
+            {t("settingsResetDataDone")}
+          </motion.p>
+        )}
+      </section>
+
+      <section className="px-1 text-xs text-neutral-400">
+        <h2 className="text-[11px] font-bold uppercase tracking-wide text-neutral-400 mb-1">
+          {t("settingsAboutHeading")}
+        </h2>
+        <p>{t("settingsAboutVersion")}</p>
+        <a
+          href="https://github.com/Am-berneal/haz-track-prototype"
+          target="_blank"
+          rel="noreferrer"
+          className="inline-block mt-1 text-maroon-600 hover:text-maroon-800 font-medium"
+        >
+          {t("settingsViewOnGithub")} →
+        </a>
+      </section>
+    </main>
   );
 }
 
-export default function SettingsPage() {
-  const [language, setLanguage] = useState("en");
-  const [largeText, setLargeText] = useState(false);
-  const [voiceGuidance, setVoiceGuidance] = useState(true);
-  const [highContrast, setHighContrast] = useState(false);
-
+function ToggleRow({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (v: boolean) => void;
+}) {
   return (
-    <div className="min-h-screen flex flex-col bg-light-surface">
-      <header className="max-w-2xl w-full mx-auto px-page-margin md:px-gutter-xl pt-gutter-lg pb-gutter-sm flex items-center justify-between gap-gutter-sm">
-        <Link
-          href="/home"
-          aria-label="Back to home"
-          className="min-h-11 px-gutter-md py-2 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-primary font-label text-label-md inline-flex items-center gap-gutter-xs hover:bg-light-surface-variant focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change"
-        >
-          <span className="material-symbols-outlined text-title-lg" aria-hidden="true">
-            arrow_back
-          </span>
-          <span>Home</span>
-        </Link>
-        <Brand />
-      </header>
-
-      <main className="flex-1 max-w-2xl w-full mx-auto px-page-margin md:px-gutter-xl py-gutter-lg flex flex-col gap-gutter-xl">
-        <div className="flex flex-col gap-gutter-xs">
-          <h1 className="font-headline text-headline-lg text-light-on-surface text-balance">
-            Language &amp; accessibility
-          </h1>
-          <p className="font-body text-body-lg text-light-on-surface-variant text-pretty">
-            Make SakhiScore easier to read and hear
-          </p>
-        </div>
-
-        <section aria-labelledby="language-heading" className="flex flex-col gap-gutter-md">
-          <h2 id="language-heading" className="font-headline text-headline-md text-light-on-surface">
-            Language
-          </h2>
-          <div role="radiogroup" aria-labelledby="language-heading" className="flex flex-col gap-gutter-sm">
-            {LANGUAGES.map((l) => (
-              <button
-                key={l.code}
-                type="button"
-                role="radio"
-                aria-checked={language === l.code}
-                onClick={() => setLanguage(l.code)}
-                className={`w-full flex items-center justify-between gap-gutter-md rounded-lg border p-gutter-lg text-left transition-colors duration-state-change ease-state-change ${
-                  language === l.code
-                    ? "bg-light-primary-container border-light-primary"
-                    : "bg-light-surface-container-lowest border-light-outline-variant hover:bg-light-surface-container-low"
-                }`}
-              >
-                <span className="flex flex-col gap-gutter-xs">
-                  <span className="font-title text-title-md text-light-on-surface">{l.native}</span>
-                  <span className="font-body text-body-md text-light-on-surface-variant">{l.label}</span>
-                </span>
-                <span
-                  className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                    language === l.code ? "border-light-primary" : "border-light-outline-variant"
-                  }`}
-                  aria-hidden="true"
-                >
-                  {language === l.code && <span className="w-3 h-3 rounded-full bg-light-primary" />}
-                </span>
-              </button>
-            ))}
-          </div>
-        </section>
-
-        <section aria-labelledby="accessibility-heading" className="flex flex-col gap-gutter-md pb-gutter-lg">
-          <h2 id="accessibility-heading" className="font-headline text-headline-md text-light-on-surface">
-            Accessibility
-          </h2>
-          <div className="flex flex-col gap-gutter-sm">
-            <Toggle
-              checked={largeText}
-              onChange={setLargeText}
-              label="Large text"
-              description="Increase text size across the whole app"
-            />
-            <Toggle
-              checked={voiceGuidance}
-              onChange={setVoiceGuidance}
-              label="Voice guidance"
-              description="Read screens aloud and offer a 'listen' option everywhere"
-            />
-            <Toggle
-              checked={highContrast}
-              onChange={setHighContrast}
-              label="High contrast"
-              description="Use stronger colors and borders for low-vision users"
-            />
-          </div>
-        </section>
-      </main>
-    </div>
+    <label className="flex items-center justify-between gap-4 cursor-pointer">
+      <span className="text-sm text-neutral-700">{label}</span>
+      <button
+        type="button"
+        onClick={() => onChange(!checked)}
+        className={`relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200 ${
+          checked ? "bg-maroon-700" : "bg-neutral-300"
+        }`}
+        aria-pressed={checked}
+      >
+        <motion.span
+          layout
+          transition={{ type: "spring", stiffness: 500, damping: 30 }}
+          className="absolute top-0.5 h-5 w-5 rounded-full bg-white shadow"
+          style={{ left: checked ? "calc(100% - 22px)" : "2px" }}
+        />
+      </button>
+    </label>
   );
 }

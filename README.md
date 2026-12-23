@@ -7,25 +7,26 @@
 Making Road-Hazard Closures Independently Verifiable, Not Just Claimed</p>
 
 <p align="center">
-  <a href="https://github.com/Am-berneal/haz-track-prototype">Online Road Safety Hackathon 2027</a> ·
-  <a href="https://www.iitm.ac.in/">IIT Madras</a> ·
-  <a href="https://github.com/Am-berneal/haz-track-prototype">Idea Submission</a>
+  <a href="https://github.com/Am-berneal/haz-track-prototype"><img src="https://img.shields.io/badge/Online%20Road%20Safety%20Hackathon-2027-7A1330?style=for-the-badge&labelColor=4B5563" alt="Online Road Safety Hackathon 2027"></a>
+  <a href="https://www.iitm.ac.in/"><img src="https://img.shields.io/badge/Hosted%20By-IIT%20Madras-D4A017?style=for-the-badge&labelColor=4B5563" alt="Hosted By IIT Madras"></a>
+  <a href="https://github.com/Am-berneal"><img src="https://img.shields.io/badge/Team-Am--berneal%20(Solo)-4A0A1C?style=for-the-badge&labelColor=4B5563" alt="Team: Am-berneal (Solo)"></a>
 </p>
 
 <p align="center">
-  <a href="https://nextjs.org/">Next.js 16</a> ·
-  <a href="https://react.dev/">React 19</a> ·
-  <a href="https://www.typescriptlang.org/">TypeScript</a> ·
-  <a href="https://tailwindcss.com/">Tailwind CSS v4</a> ·
-  <a href="https://vitest.dev/">Vitest</a> ·
-  <a href="https://github.com/Am-berneal/haz-track-prototype/blob/main/LICENSE">License: MIT</a>
+  <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-16-000000?style=for-the-badge&logo=nextdotjs&logoColor=white" alt="Next.js 16"></a>
+  <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black" alt="React 19"></a>
+  <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript 5"></a>
+  <a href="https://tailwindcss.com/"><img src="https://img.shields.io/badge/Tailwind%20CSS-v4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS v4"></a>
+  <a href="https://vitest.dev/"><img src="https://img.shields.io/badge/Vitest-5-6E9F18?style=for-the-badge&logo=vitest&logoColor=white" alt="Vitest 5"></a>
+  <a href="https://nodejs.org/api/sqlite.html"><img src="https://img.shields.io/badge/node%3Asqlite-experimental-003B57?style=for-the-badge&logo=sqlite&logoColor=white" alt="node:sqlite (experimental)"></a>
+  <a href="https://github.com/Am-berneal/haz-track-prototype/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-2E7D4F?style=for-the-badge" alt="License: MIT"></a>
 </p>
 
 <p align="center">
-  <strong>21</strong> tests passing &nbsp;·&nbsp;
+  <strong>37</strong> tests passing &nbsp;·&nbsp;
   <strong>5</strong> seed reports &nbsp;·&nbsp;
   <strong>2</strong> languages &nbsp;·&nbsp;
-  <strong>3/8</strong> pages built &nbsp;·&nbsp;
+  <strong>8/8</strong> pages built &nbsp;·&nbsp;
   <strong>3</strong> apps ruled out
 </p>
 
@@ -51,6 +52,15 @@ India's national accident database, [iRAD](https://irad.parivahan.gov.in/) — b
   (<a href="https://morth.nic.in/road-accident-in-india">MoRTH, Road Accidents in India 2022</a>)</em>
 </p>
 
+### The failure, step by step
+
+Not an abstract "there's a gap" claim — this is the actual sequence, mapped onto the real state machine this prototype enforces (`reported → assigned → fix_submitted → closed → reopened` in `lib/logic.ts`, 14 passing tests on every legal and illegal transition):
+
+- A pedestrian reports a missing footpath or blocked crossing → the agency marks it **`closed`** with no photo required anywhere in the flow → the claim is **unverifiable — HIGH risk of a silent non-fix**.
+- A citizen disputes that closure → on most existing systems the ticket is just quietly **re-opened and re-closed again**, off the public record → **accountability gap, CRITICAL** — this is precisely what Bengaluru's Sahaaya "double escalation" feature still allows (see the comparison table below: citizens report the same ticket closed/reopened a dozen+ times).
+- Closure instead requires a **timestamped proof-of-fix photo**, enforced in code, not policy (`submitFix()` throws if no photo is supplied) → the claim is now falsifiable → **risk reduced, but still not closed** — a photo can be real and the hazard can still not be fixed.
+- Anyone disputes a *photo-verified* closure → it moves to `reopened` and increments a **`reopenCount` that is never reset**, surfaced permanently on that agency's public dashboard record → **independently verifiable, closed-loop**. This is the one piece [Swachhata](https://apps.apple.com/in/app/swachhata-mohua/id1124033628), Ahmedabad's [CCRS 2.0](https://amccrs.com/), and even Rio's AI-powered "1746" all still lack — every one of them checks whether a photo is real; **none of them check whether a crowd agrees it's actually fixed.**
+
 ### Why existing apps keep failing at this one point
 
 | Existing app / system | What it does well | Where it fails |
@@ -69,10 +79,13 @@ India's national accident database, [iRAD](https://irad.parivahan.gov.in/) — b
 |---|---|---|
 | 📸 Photo-gated closure | Moving a report to `fix_submitted` requires a proof-of-fix photo — enforced in code (`lib/logic.ts`), not just policy | ★ Core mechanism |
 | 🔁 Permanent dispute counter | Anyone can dispute a `closed` report. It moves to `reopened` and increments a `reopenCount` that is **never reset** | ★ Unique |
-| 🏆 Public per-agency accountability panel | Live-computed leaderboard of which agencies have disputed closures and how many, surfaced on the dashboard | ★ Unique |
+| 🏆 Public per-agency accountability panel | Live-computed leaderboard of which agencies have disputed closures and how many — summarized on the dashboard, full ranked view at `/leaderboard` | ★ Unique |
 | 🗺️ Report a hazard | Photo + GPS + category + location label, routed to a (illustrative) responsible agency | — |
+| ⚠️ Report a near-miss | No photo, no fix workflow — a lighter-weight signal for a pattern that doesn't rise to a hazard report yet (`/report/near-miss`) | — |
+| 🗺️ Hazard map | Hazard + near-miss reports plotted by coordinate, filterable by status (`/map`) | — |
+| 📂 My reports | This browser's own hazard + near-miss submissions, via an anonymous per-browser id, no account (`/my-reports`) | — |
 | 🌐 English / Hindi i18n | Switchable live, persisted per-browser, covered by its own 7-test suite (`lib/i18n/translations.test.ts`) | — |
-| 🧪 Tested state machine | 14 unit tests on every legal/illegal status transition, dispute reason, and accountability calculation | — |
+| 🧪 Tested state machine | 20 unit tests on every legal/illegal status transition, dispute reason, near-miss creation, and accountability calculation | — |
 | 🔍 Research & prior-art page | The comparison table above, live in the app at `/research`, kept current with `FEATURE-RESEARCH.md` | ★ Unique |
 
 ## 🏗️ Architecture
@@ -148,7 +161,7 @@ The dashboard loads with 5 pre-seeded demo reports (`lib/fixtures.ts`), includin
 
 ### 4. Run the tests
 ```bash
-npm test        # 27 tests: lib/logic.test.ts + lib/i18n/translations.test.ts + lib/db.test.ts
+npm test        # 37 tests: lib/logic.test.ts + lib/i18n/translations.test.ts + lib/db.test.ts
 npm run build   # production build
 ```
 
@@ -160,7 +173,7 @@ The language switcher (top-right on the dashboard) is real and works — pick �
 
 What's honestly not done: only the **dashboard page** is fully wired to the translation layer right now. The new-report form, the report-detail page, category labels on report cards, and the status badges still render in English regardless of the selected language — the dictionary already has Hindi strings ready for all of them (see `lib/i18n/translations.ts`), they just haven't been threaded through those components yet. Adding a third language (Kannada is the natural next one, since the fixture data is modeled on Bengaluru agencies) is a translation-only change — add one key block to the dictionary, one `<option>` to the language list — not a code change, and the test suite would catch a mistake in it immediately.
 
-See `DESIGN-PROMPTS.md` for the full planned page set (8 pages beyond login/OTP — dashboard, hazard report, near-miss report, report detail, agency leaderboard, hazard map, my reports, settings) plus ready-to-use Google Stitch prompts for each and a Gemini prompt for the app logo. Only 3 of those 8 pages are built as working code so far (dashboard, hazard report, report detail); near-miss reporting, the leaderboard as its own page, the map, "my reports," and settings are planned but not yet implemented — see `FEATURE-RESEARCH.md` for the near-miss and corroboration-badge designs specifically.
+See `DESIGN-PROMPTS.md` for the full planned page set (8 pages beyond login/OTP — dashboard, hazard report, near-miss report, report detail, agency leaderboard, hazard map, my reports, settings) plus ready-to-use Google Stitch prompts for each and a Gemini prompt for the app logo. All 8 are now built as working code, reachable from a persistent nav bar on every page (`components/NavBar.tsx`) rather than as static mockups — see `FEATURE-RESEARCH.md` for the near-miss and corroboration-badge designs specifically.
 
 ## 🧩 What This Is / Isn't
 
@@ -173,7 +186,7 @@ This is a **software prototype demonstrating a mechanism**, built solo in a few 
 
 ## ✅ What's Actually Tested, Not Just Asserted
 
-`lib/logic.ts` holds all the state-transition and accountability logic as pure, framework-free functions. `lib/logic.test.ts` has 14 passing tests covering:
+`lib/logic.ts` holds all the state-transition and accountability logic as pure, framework-free functions. `lib/logic.test.ts` has 20 passing tests covering:
 
 - Legal and illegal status transitions (you cannot close a report that was never assigned, cannot skip straight to `fix_submitted`, etc.)
 - The rule that a fix cannot be submitted without a proof-of-fix photo
@@ -181,8 +194,9 @@ This is a **software prototype demonstrating a mechanism**, built solo in a few 
 - That `reopenCount` accumulates correctly across repeated close/reopen cycles and is never reset
 - That per-agency stats correctly distinguish an agency with a repeatedly-disputed report from one with a clean fix record
 - That the seed fixture data is internally consistent (status always matches the last history event; every `fix_submitted` event carries a photo)
+- That a near-miss report has no status workflow and no photo field at all (deliberately — see `lib/types.ts`), that an `"other"` maneuver always carries a description, and that the seed near-miss data clusters sensibly against the seed hazard reports
 
-(`lib/i18n/translations.test.ts` adds 7 more, covering the translation dictionary specifically — see [⚙️ What's Multi-Language and What Isn't](#️-whats-multi-language-and-what-isnt) above. `lib/db.test.ts` adds 6 more on top of that, covering the real SQLite backend: seeding, the full assign → fix → close → reopen lifecycle actually persisting across a fresh read, illegal transitions being rejected the same way the pure logic layer rejects them, and `resetToSeed`. 27 tests total.)
+(`lib/i18n/translations.test.ts` adds 7 more, covering the translation dictionary specifically — see [⚙️ What's Multi-Language and What Isn't](#️-whats-multi-language-and-what-isnt) above. `lib/db.test.ts` adds 10 more on top of that, covering the real SQLite backend: seeding (hazard reports and near-misses independently), the full assign → fix → close → reopen lifecycle actually persisting across a fresh read, illegal transitions being rejected the same way the pure logic layer rejects them, submitting and reading back a near-miss, and `resetToSeed` clearing and reseeding both tables. 37 tests total.)
 
 ## 🛤️ Path to Real Use
 
@@ -192,6 +206,15 @@ This is a **software prototype demonstrating a mechanism**, built solo in a few 
 - Replace the illustrative `routeToAgency` rule with each city's actual jurisdiction/ward mapping.
 - Add authentication to the API routes themselves (today, anything that can reach the server can call `POST /api/reports/:id/action` with no identity check) and move off a single uncontainerized Node process onto something with health checks and restarts.
 - Integrate as a reporting layer *on top of* an existing municipal grievance system (e.g. feeding into Sahaaya-successor platforms as they stabilize) rather than replacing it. **Not** iRAD — that option was considered and ruled out; see [🧩 What This Is / Isn't](#-what-this-is--isnt) above and `DEVLOG.md` for why.
+
+## 💡 What I'd Add From Here (my own read on the next real gap)
+
+Everything above closes the *verification* gap: once a report exists, Haz-Track makes its outcome falsifiable and permanent. It does **not** close the *discovery* gap — someone still has to notice the hazard and open the app in the first place. Two extensions I'd prioritize next, beyond the production-hardening items above, because they attack that other half of the problem rather than repeating this one:
+
+- **Passive near-miss capture, not just active reporting.** Every system in the comparison table above, Haz-Track included, needs someone to stop, open an app, and file a report — even now that near-miss reporting itself is built (`/report/near-miss`). Phone-sensor-based near-miss detection (hard-braking + swerve signatures, already prototyped for insurance telematics) could pre-populate a *draft* report at a GPS point where several riders independently braked hard — turning "I have to remember to report this" into "confirm this is real," which is a much lower bar and would surface hazards nobody has gotten around to reporting yet. This is a sharper, sensor-backed version of the manual flow that exists today, not a replacement for it.
+- **A decay-weighted agency score, not just a raw reopen count.** A permanent, never-reset `reopenCount` is the right call for *this* submission's honesty argument — it can't be quietly reset, which is the whole point. But a pure lifetime counter eventually stops distinguishing an agency that fixed its process two years ago from one that's still failing today. A real deployment's public leaderboard should probably weight recent disputes more heavily than old ones, rewarding genuine improvement, while keeping the raw historical count visible underneath for anyone who wants the unweighted truth.
+
+Neither is built here — named for the same reason everything else in this file is named rather than left for a reviewer to guess at.
 
 ## 🤔 Why This, and Not a Blind-Spot/ADAS Device or a Helmet-Compliance Tool
 
@@ -238,6 +261,7 @@ haz-track-prototype/
 │   ├── db.ts                  # real backend: SQLite via node:sqlite, server-side only
 │   ├── db.test.ts             # 6 unit tests on the SQLite layer itself
 │   ├── apiClient.ts           # client-side fetch() wrapper the pages actually import
+│   ├── anonId.ts              # per-browser anonymous id for "My Reports" (no real accounts)
 │   └── i18n/
 │       ├── translations.ts        # English + Hindi dictionary
 │       ├── translations.test.ts   # 7 unit tests
@@ -245,16 +269,23 @@ haz-track-prototype/
 ├── app/
 │   ├── page.tsx                   # dashboard + agency accountability panel
 │   ├── report/new/page.tsx        # hazard report form (GPS + photo)
+│   ├── report/near-miss/page.tsx  # near-miss report form (no photo, no fix workflow)
 │   ├── report/[id]/page.tsx       # report detail + status-change actions
+│   ├── leaderboard/page.tsx       # full agency accountability leaderboard
+│   ├── map/page.tsx               # hazard + near-miss coordinate map
+│   ├── my-reports/page.tsx        # this browser's own submissions
+│   ├── settings/page.tsx          # language, demo-data reset, about
 │   ├── research/page.tsx          # research & prior-art page (the table above, live)
 │   └── api/
 │       ├── agencies/route.ts            # GET
 │       ├── reports/route.ts             # GET (list), POST (create)
+│       ├── near-misses/route.ts         # GET (list), POST (create)
+│       ├── admin/reset/route.ts         # POST — resets to seed data
 │       └── reports/[id]/
 │           ├── route.ts                 # GET (one report)
 │           └── action/route.ts          # POST {action: assign|submitFix|close|reopen}
 ├── data/                           # data/haz-track.db — created at runtime, git-ignored
-├── components/                    # ReportCard, StatusBadge, LanguageSwitcher
+├── components/                    # NavBar, PageTransition, ReportCard, StatusBadge, LanguageSwitcher
 ├── docs/assets/                   # architecture + chart images used in this README
 ├── DEVLOG.md                      # the research trail — read this first
 ├── FEATURE-RESEARCH.md            # near-miss / corroboration-badge research

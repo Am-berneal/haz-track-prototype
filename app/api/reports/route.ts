@@ -14,6 +14,7 @@ interface NewReportBody {
   locationLabel: string;
   photoUrl: string;
   agencyId: string;
+  reporterId?: string;
 }
 
 export async function POST(req: NextRequest) {

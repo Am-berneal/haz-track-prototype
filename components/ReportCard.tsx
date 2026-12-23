@@ -15,7 +15,7 @@ export function ReportCard({ report, agencyName }: { report: HazardReport; agenc
   return (
     <Link
       href={`/report/${report.id}`}
-      className={`block rounded-lg p-4 bg-white transition-colors border-l-4 ${
+      className={`hover-lift block rounded-lg p-4 bg-white transition-colors border-l-4 ${
         disputed
           ? "border-l-maroon-600 border border-maroon-100 hover:border-maroon-300"
           : "border-l-transparent border border-neutral-200 hover:border-gold-400"

@@ -3,13 +3,14 @@ import {
   assignReport,
   closeReport,
   computeAgencyStats,
+  createNearMissReport,
   createReport,
   InvalidTransitionError,
   reopenReport,
   resetIdCounter,
   submitFix,
 } from "./logic";
-import { AGENCIES, buildSeedReports } from "./fixtures";
+import { AGENCIES, buildSeedNearMisses, buildSeedReports } from "./fixtures";
 
 const baseInput = {
   category: "missing_footpath" as const,
@@ -154,6 +155,65 @@ describe("buildSeedReports fixture integrity", () => {
       for (const ev of fixEvents) {
         expect(ev.photoUrl).toBeTruthy();
       }
+    }
+  });
+});
+
+describe("createNearMissReport", () => {
+  beforeEach(() => resetIdCounter());
+
+  it("creates a near-miss with no status workflow and no photo field at all", () => {
+    const nm = createNearMissReport({
+      maneuver: "unsafe_overtake",
+      vehicleType: "bus",
+      lat: 1,
+      lng: 1,
+      locationLabel: "Test Rd",
+    });
+    expect(nm.id).toMatch(/^NM-/);
+    expect(nm.maneuver).toBe("unsafe_overtake");
+    expect(nm).not.toHaveProperty("status");
+    expect(nm).not.toHaveProperty("photoUrl");
+  });
+
+  it("requires a description when the maneuver is 'other'", () => {
+    expect(() =>
+      createNearMissReport({ maneuver: "other", lat: 1, lng: 1, locationLabel: "Test Rd" })
+    ).toThrow(/description/i);
+  });
+
+  it("accepts 'other' once a description is given", () => {
+    const nm = createNearMissReport({
+      maneuver: "other",
+      otherDescription: "Auto reversed without looking",
+      lat: 1,
+      lng: 1,
+      locationLabel: "Test Rd",
+    });
+    expect(nm.otherDescription).toBe("Auto reversed without looking");
+  });
+
+  it("assigns unique ids independent of hazard-report ids", () => {
+    const a = createNearMissReport({ maneuver: "ran_crossing", lat: 1, lng: 1, locationLabel: "x" });
+    const b = createNearMissReport({ maneuver: "ran_crossing", lat: 1, lng: 1, locationLabel: "x" });
+    expect(a.id).not.toBe(b.id);
+  });
+});
+
+describe("buildSeedNearMisses fixture integrity", () => {
+  it("produces at least one near-miss clustered at a location that also has a hazard report, for a non-empty map/leaderboard demo", () => {
+    const nearMisses = buildSeedNearMisses();
+    const hazards = buildSeedReports();
+    expect(nearMisses.length).toBeGreaterThan(0);
+    const sharedLocation = nearMisses.some((nm) =>
+      hazards.some((h) => h.locationLabel === nm.locationLabel)
+    );
+    expect(sharedLocation).toBe(true);
+  });
+
+  it("every 'other' near-miss carries a description", () => {
+    for (const nm of buildSeedNearMisses()) {
+      if (nm.maneuver === "other") expect(nm.otherDescription).toBeTruthy();
     }
   });
 });

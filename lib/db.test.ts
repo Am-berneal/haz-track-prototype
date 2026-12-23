@@ -95,3 +95,38 @@ describe("HazTrackDB (SQLite-backed)", () => {
     expect(db.getReports().length).toBe(reseeded.length);
   });
 });
+
+describe("HazTrackDB near-miss reports", () => {
+  it("seeds near-miss reports independently of hazard reports", () => {
+    const nearMisses = db.getNearMisses();
+    expect(nearMisses.length).toBeGreaterThan(0);
+    // Prefixes must never collide between the two report types.
+    expect(nearMisses.every((nm) => nm.id.startsWith("NM-"))).toBe(true);
+  });
+
+  it("persists a newly submitted near-miss and can read it back", () => {
+    const created = db.submitNearMiss({
+      maneuver: "unsafe_overtake",
+      vehicleType: "truck",
+      lat: 1,
+      lng: 1,
+      locationLabel: "Test Rd",
+    });
+    const all = db.getNearMisses();
+    expect(all.find((nm) => nm.id === created.id)).toBeDefined();
+  });
+
+  it("rejects an 'other' near-miss with no description, same as the pure logic layer", () => {
+    expect(() =>
+      db.submitNearMiss({ maneuver: "other", lat: 1, lng: 1, locationLabel: "Test Rd" })
+    ).toThrow(/description/i);
+  });
+
+  it("resetToSeed also clears and reseeds near-miss reports", () => {
+    db.submitNearMiss({ maneuver: "ran_crossing", lat: 1, lng: 1, locationLabel: "temp" });
+    const before = db.getNearMisses().length;
+    db.resetToSeed();
+    const after = db.getNearMisses().length;
+    expect(after).toBeLessThan(before);
+  });
+});

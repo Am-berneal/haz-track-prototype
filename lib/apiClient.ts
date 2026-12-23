@@ -1,6 +1,13 @@
 "use client";
 
-import { Agency, HazardCategory, HazardReport } from "./types";
+import {
+  Agency,
+  HazardCategory,
+  HazardReport,
+  NearMissManeuver,
+  NearMissReport,
+  NearMissVehicleType,
+} from "./types";
 
 // Client-side fetch wrapper around the real backend (app/api/reports/*),
 // which persists to a server-side SQLite file (lib/db.ts) — not
@@ -47,6 +54,7 @@ export async function submitNewReport(input: {
   locationLabel: string;
   photoUrl: string;
   agencyId: string;
+  reporterId?: string;
 }): Promise<HazardReport> {
   const res = await fetch("/api/reports", {
     method: "POST",
@@ -54,6 +62,33 @@ export async function submitNewReport(input: {
     body: JSON.stringify(input),
   });
   return handle<HazardReport>(res);
+}
+
+export async function getNearMisses(): Promise<NearMissReport[]> {
+  const res = await fetch("/api/near-misses", { cache: "no-store" });
+  return handle<NearMissReport[]>(res);
+}
+
+export async function submitNearMiss(input: {
+  maneuver: NearMissManeuver;
+  otherDescription?: string;
+  vehicleType?: NearMissVehicleType;
+  lat: number;
+  lng: number;
+  locationLabel: string;
+  reporterId?: string;
+}): Promise<NearMissReport> {
+  const res = await fetch("/api/near-misses", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  return handle<NearMissReport>(res);
+}
+
+export async function resetDemoData(): Promise<void> {
+  const res = await fetch("/api/admin/reset", { method: "POST" });
+  await handle<unknown>(res);
 }
 
 async function postAction(id: string, body: object): Promise<HazardReport> {

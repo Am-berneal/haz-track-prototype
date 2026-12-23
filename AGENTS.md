@@ -15,8 +15,6 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
-<<<<<<< HEAD
-=======
 
 ---
 
@@ -26,37 +24,33 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 | | |
 |---|---|
-| **What it is** | A fixture-data-only Next.js/React prototype — a member-facing UI for SHG (Self-Help Group) credit scores |
-| **Origin** | Ported from a set of Google Stitch-exported static HTML pages into real App Router pages |
-| **Backend** | None — `lib/fixtures.ts` is the entire data layer |
-| **Auth** | None — `/login` and `/login/verify` exist as UI only, no real session |
+| **What it is** | Haz-Track — a road-hazard reporting and agency-accountability prototype for the Online Road Safety Hackathon 2027 (IIT Madras) |
+| **Backend** | Real: Next.js API routes (`app/api/*`) backed by a server-side SQLite file (`lib/db.ts`, via Node's built-in `node:sqlite`) |
+| **Auth** | None — there is no login/session system; "My Reports" uses a per-browser anonymous id (`lib/anonId.ts`), not a real account |
 | **Full product docs** | See [`README.md`](README.md) for the product description, feature table, and honest positioning against real prior art |
 
 ## 🏗 Architecture at a glance
 
-![SakhiScore architecture](assets/architecture.png)
-
-Every group-scoped route is a **server page that hands typed data to a client component** — see the pattern table below before writing a new route.
+![Haz-Track architecture](docs/assets/architecture.png)
 
 | Layer | Lives in | Owns |
 |---|---|---|
-| Routing & lookup | `page.tsx` (server component) | `await params`, `getGroup(id)`, `notFound()` |
-| Interactivity | `*Client.tsx` (client component) | `useState`, tabs, forms, `speechSynthesis` |
-| Shared UI | [`components/ui.tsx`](components/ui.tsx) | `Badge`, `Button`, `LinkButton`, `BackLink`, `Brand`, `Card`, `CircularGauge` |
-| Design tokens | [`app/globals.css`](app/globals.css) | The single Tailwind v4 `@theme` block |
-| Data | [`lib/types.ts`](lib/types.ts), [`lib/fixtures.ts`](lib/fixtures.ts) | `Group`/`Member`/etc. types, the `GROUPS` array, `getGroup()` |
+| Pure domain logic | [`lib/logic.ts`](lib/logic.ts) | Status transitions, `createReport`, `createNearMissReport`, `computeAgencyStats` |
+| Persistence | [`lib/db.ts`](lib/db.ts) | SQLite reads/writes, seeding from `lib/fixtures.ts` |
+| HTTP boundary | `app/api/**/route.ts` | Request parsing/validation, calling into `lib/db.ts` |
+| Client data access | [`lib/apiClient.ts`](lib/apiClient.ts) | `fetch` wrappers used by every page |
+| Shared UI | `components/*.tsx` | `NavBar`, `PageTransition`, `ReportCard`, `StatusBadge`, `LanguageSwitcher` |
+| i18n | [`lib/i18n/`](lib/i18n) | English/Hindi dictionaries, enforced complete by `translations.test.ts` |
 
 ## ✅ Conventions to follow
 
 | Convention | Do this | Don't do this |
 |---|---|---|
-| **Server/client split** | Keep `params` lookup + `notFound()` in `page.tsx`; put all `useState`/interactivity in a co-located `*Client.tsx` (see `app/groups/[groupId]/score/page.tsx` + `ScoreResultsClient.tsx` for the clearest example) | Put `"use client"` directly on a `page.tsx` that needs `params` |
-| **Data** | Add new mock data to the typed `GROUPS` array in `lib/fixtures.ts` | Invent inline mock data inside a component |
-| **Shared UI** | Reuse `Badge`/`Button`/`LinkButton`/`BackLink`/`Brand`/`Card`/`CircularGauge` from `components/ui.tsx`; add a new shared pattern there once it appears on 2+ pages | Duplicate button/badge/card markup per page |
-| **Styling** | Add new design tokens to the `@theme` block in `app/globals.css`; keep the `light-` prefix on color tokens | Create a `tailwind.config.ts` (there isn't one — Tailwind v4 is CSS-native config) |
-| **Fonts/icons** | Leave them loading via `<link>` tags in `app/layout.tsx` | "Fix" this to use `next/font/google` — it's deliberate, to avoid a build-time network dependency in sandboxed environments |
-| **`next.config.ts`** | Leave `cacheComponents` off | Re-enable it without wrapping every dynamic `params`/`searchParams` read in `<Suspense>` first — it will break the build |
-| **Gauges/charts** | Compute SVG arcs/coordinates from real values (`2 * Math.PI * r`, fixture points mapped to coordinates) | Hardcode an SVG path copied from a design tool |
+| **Data** | Add new mock/seed data to `lib/fixtures.ts`, typed against `lib/types.ts` | Invent inline mock data inside a component |
+| **Backend changes** | Add the pure logic to `lib/logic.ts` + a test, then wire it through `lib/db.ts` and an API route | Put business rules directly in a route handler or page |
+| **i18n** | Add a key to **both** `en` and `hi` in `lib/i18n/translations.ts` | Hardcode UI copy as a string literal in a page |
+| **Styling** | Use the maroon/gold tokens already in `app/globals.css` (`@theme inline` block) | Introduce a new ad hoc color |
+| **Navigation** | Add new routes to `components/NavBar.tsx`'s `NAV_ITEMS` | Ship a page with no way to reach it from the UI |
 
 ## 💻 Common commands
 
@@ -65,7 +59,7 @@ Every group-scoped route is a **server page that hands typed data to a client co
 | `npm install` | Install dependencies |
 | `npm run dev` | Turbopack dev server at `http://localhost:3000` |
 | `npm run build` | Production build (also runs `tsc`) |
-| `npx tsc --noEmit` | Typecheck only — faster than a full build |
+| `npm test` | Run the Vitest suite |
 | `npx eslint .` | Lint |
 
 ## 🔍 Before considering a change done
@@ -73,7 +67,7 @@ Every group-scoped route is a **server page that hands typed data to a client co
 | Step | Command | Must show |
 |---|---|---|
 | 1. Typecheck | `npx tsc --noEmit` | No output / zero errors |
-| 2. Lint | `npx eslint .` | Zero errors (only expected warnings: `@next/next/no-page-custom-font` and `google-font-display`, from the deliberate `<link>`-tag font loading) |
-| 3. Build | `npm run build` | Completes, lists every route you expect (watch for a route unexpectedly flipping from static `○` to dynamic `ƒ`) |
-| 4. Look at it | Screenshot or open the page in a browser | Don't assert a visual change renders correctly from reading the code alone |
->>>>>>> e7fc8a23b4f9b31916e70e6a42439f233a9c7af6
+| 2. Test | `npm test` | All tests passing |
+| 3. Lint | `npx eslint .` | Zero errors |
+| 4. Build | `npm run build` | Completes, lists every route you expect |
+| 5. Look at it | Screenshot or open the page in a browser | Don't assert a visual change renders correctly from reading the code alone |

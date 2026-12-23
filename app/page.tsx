@@ -7,7 +7,6 @@ import { getAgencies, getReports } from "@/lib/apiClient";
 import { computeAgencyStats } from "@/lib/logic";
 import { Agency, HazardReport, ReportStatus } from "@/lib/types";
 import { ReportCard } from "@/components/ReportCard";
-import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { TranslationKey } from "@/lib/i18n/translations";
 
@@ -35,9 +34,9 @@ export default function DashboardPage() {
     (async () => {
       const [fetchedAgencies, fetchedReports] = await Promise.all([getAgencies(), getReports()]);
       if (cancelled) return;
-      // eslint-disable-next-line react-hooks/set-state-in-effect
+       
       setAgencies(fetchedAgencies);
-      // eslint-disable-next-line react-hooks/set-state-in-effect
+       
       setReports(fetchedReports);
     })();
     return () => {
@@ -57,7 +56,7 @@ export default function DashboardPage() {
   const totalDisputed = flaggedAgencies.reduce((sum, s) => sum + s.totalReopens, 0);
 
   return (
-    <main className="max-w-5xl mx-auto px-4 py-8 w-full">
+    <main className="max-w-5xl mx-auto px-4 py-8 w-full animate-fade-up">
       <header className="mb-8 rounded-2xl bg-gradient-to-br from-maroon-700 via-maroon-700 to-maroon-800 px-6 py-6 shadow-sm">
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-2.5">
@@ -73,14 +72,13 @@ export default function DashboardPage() {
             </div>
             <h1 className="text-2xl font-semibold text-white">{t("appName")}</h1>
           </div>
-          <LanguageSwitcher />
         </div>
         <p className="text-maroon-100/90 mt-2 max-w-2xl" style={{ color: "#f3d9e0" }}>
           {t("appTagline")}
         </p>
         <Link
           href="/report/new"
-          className="inline-block mt-4 px-5 py-2.5 bg-gold-500 text-maroon-900 rounded-md text-sm font-semibold hover:bg-gold-300 transition-colors shadow"
+          className="inline-block mt-4 px-5 py-2.5 bg-gold-500 text-maroon-900 rounded-md text-sm font-semibold hover:bg-gold-300 transition-all hover:scale-105 active:scale-95 shadow"
         >
           {t("navReportHazard")}
         </Link>
@@ -146,7 +144,7 @@ export default function DashboardPage() {
               <button
                 key={f.key}
                 onClick={() => setFilter(f.key)}
-                className={`text-xs px-2.5 py-1 rounded-full border transition-colors ${
+                className={`text-xs px-2.5 py-1 rounded-full border transition-all hover:scale-105 active:scale-95 ${
                   filter === f.key
                     ? "bg-maroon-700 text-white border-maroon-700"
                     : "bg-white text-neutral-700 border-neutral-300 hover:border-maroon-400"

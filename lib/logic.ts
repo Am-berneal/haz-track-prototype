@@ -1,4 +1,13 @@
-import { Agency, AgencyStats, HazardCategory, HazardReport, ReportStatus } from "./types";
+import {
+  Agency,
+  AgencyStats,
+  HazardCategory,
+  HazardReport,
+  NearMissManeuver,
+  NearMissReport,
+  NearMissVehicleType,
+  ReportStatus,
+} from "./types";
 
 export class InvalidTransitionError extends Error {
   constructor(from: ReportStatus, to: ReportStatus) {
@@ -38,6 +47,7 @@ export function createReport(input: {
   locationLabel: string;
   photoUrl: string;
   agencyId: string;
+  reporterId?: string;
   now?: string;
 }): HazardReport {
   const now = input.now ?? new Date().toISOString();
@@ -54,6 +64,37 @@ export function createReport(input: {
     status: "reported",
     history: [{ status: "reported", at: now }],
     reopenCount: 0,
+    reporterId: input.reporterId,
+  };
+}
+
+// A near-miss has no status workflow and no fix to verify — see
+// NearMissReport in lib/types.ts for why that's a deliberate, named
+// limitation rather than a missing feature.
+export function createNearMissReport(input: {
+  maneuver: NearMissManeuver;
+  otherDescription?: string;
+  vehicleType?: NearMissVehicleType;
+  lat: number;
+  lng: number;
+  locationLabel: string;
+  reporterId?: string;
+  now?: string;
+}): NearMissReport {
+  if (input.maneuver === "other" && !input.otherDescription?.trim()) {
+    throw new Error('"Other" near-misses need a short description of what happened');
+  }
+  const now = input.now ?? new Date().toISOString();
+  return {
+    id: nextId("NM"),
+    maneuver: input.maneuver,
+    otherDescription: input.otherDescription,
+    vehicleType: input.vehicleType,
+    lat: input.lat,
+    lng: input.lng,
+    locationLabel: input.locationLabel,
+    reportedAt: now,
+    reporterId: input.reporterId,
   };
 }
 

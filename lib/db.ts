@@ -1,15 +1,16 @@
 import path from "node:path";
 import fs from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { Agency, HazardReport } from "./types";
+import { Agency, HazardReport, NearMissReport } from "./types";
 import {
   assignReport,
   closeReport,
+  createNearMissReport,
   createReport,
   reopenReport,
   submitFix,
 } from "./logic";
-import { AGENCIES, buildSeedReports } from "./fixtures";
+import { AGENCIES, buildSeedNearMisses, buildSeedReports } from "./fixtures";
 
 // Real backend, server-side only: a SQLite file database, reachable through
 // the Next.js API routes under app/api/. This replaced the earlier
@@ -46,12 +47,23 @@ export interface HazTrackDB {
     locationLabel: string;
     photoUrl: string;
     agencyId: string;
+    reporterId?: string;
   }): HazardReport;
   doAssign(id: string): HazardReport;
   doSubmitFix(id: string, fixPhotoUrl: string, note?: string): HazardReport;
   doClose(id: string): HazardReport;
   doReopen(id: string, reason: string): HazardReport;
   resetToSeed(): HazardReport[];
+  getNearMisses(): NearMissReport[];
+  submitNearMiss(input: {
+    maneuver: NearMissReport["maneuver"];
+    otherDescription?: string;
+    vehicleType?: NearMissReport["vehicleType"];
+    lat: number;
+    lng: number;
+    locationLabel: string;
+    reporterId?: string;
+  }): NearMissReport;
 }
 
 export function createDb(filePath: string): HazTrackDB {
@@ -64,6 +76,13 @@ export function createDb(filePath: string): HazTrackDB {
   sqlite.exec("PRAGMA journal_mode = WAL");
   sqlite.exec(`
     CREATE TABLE IF NOT EXISTS reports (
+      id TEXT PRIMARY KEY,
+      reported_at TEXT NOT NULL,
+      data TEXT NOT NULL
+    );
+  `);
+  sqlite.exec(`
+    CREATE TABLE IF NOT EXISTS near_miss_reports (
       id TEXT PRIMARY KEY,
       reported_at TEXT NOT NULL,
       data TEXT NOT NULL
@@ -107,6 +126,19 @@ export function createDb(filePath: string): HazTrackDB {
     return updated;
   }
 
+  function readAllNearMisses(): NearMissReport[] {
+    const rows = sqlite.prepare("SELECT data FROM near_miss_reports").all() as { data: string }[];
+    if (rows.length === 0) {
+      const seeded = buildSeedNearMisses();
+      const insert = sqlite.prepare(
+        "INSERT INTO near_miss_reports (id, reported_at, data) VALUES (?, ?, ?)"
+      );
+      for (const nm of seeded) insert.run(nm.id, nm.reportedAt, JSON.stringify(nm));
+      return seeded;
+    }
+    return rows.map((r) => JSON.parse(r.data) as NearMissReport);
+  }
+
   return {
     getAgencies() {
       return AGENCIES;
@@ -137,7 +169,19 @@ export function createDb(filePath: string): HazTrackDB {
     },
     resetToSeed() {
       sqlite.exec("DELETE FROM reports");
+      sqlite.exec("DELETE FROM near_miss_reports");
       return readAll();
+    },
+    getNearMisses() {
+      return readAllNearMisses().sort((a, b) => (a.reportedAt < b.reportedAt ? 1 : -1));
+    },
+    submitNearMiss(input) {
+      readAllNearMisses(); // ensure seeded
+      const nearMiss = createNearMissReport(input);
+      sqlite
+        .prepare("INSERT INTO near_miss_reports (id, reported_at, data) VALUES (?, ?, ?)")
+        .run(nearMiss.id, nearMiss.reportedAt, JSON.stringify(nearMiss));
+      return nearMiss;
     },
   };
 }

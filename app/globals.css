@@ -1,6 +1,5 @@
 @import "tailwindcss";
 
-<<<<<<< HEAD
 :root {
   --background: #ffffff;
   --foreground: #171717;
@@ -72,151 +71,44 @@ body {
     var(--brand-maroon-700) 60%,
     var(--brand-gold-500) 100%
   );
-=======
-/* ===== SakhiScore design tokens =====
-   Ported 1:1 from the design system doc (sakhiscore_design_system.md) so
-   the exact same utility class names used in the Stitch-exported HTML
-   (bg-light-primary, text-title-md, p-gutter-lg, duration-state-change...)
-   keep working unchanged in the React port. */
-@theme {
-  /* Colors */
-  --color-light-primary: #004541;
-  --color-light-on-primary: #ffffff;
-  --color-light-primary-container: #0f5e59;
-  --color-light-on-primary-container: #90d5ce;
-  --color-light-secondary: #a43c25;
-  --color-light-on-secondary: #ffffff;
-  --color-light-secondary-container: #fd7e61;
-  --color-light-on-secondary-container: #711704;
-  --color-light-tertiary: #5e3100;
-  --color-light-on-tertiary: #ffffff;
-  --color-light-tertiary-container: #7f4500;
-  --color-light-on-tertiary-container: #ffba7e;
-  --color-light-error: #ba1a1a;
-  --color-light-on-error: #ffffff;
-  --color-light-error-container: #ffdad6;
-  --color-light-on-error-container: #93000a;
-  --color-light-background: #fff8f5;
-  --color-light-on-background: #201a15;
-  --color-light-surface: #fff8f5;
-  --color-light-surface-dim: #e4d8cf;
-  --color-light-surface-bright: #fff8f5;
-  --color-light-surface-container-lowest: #ffffff;
-  --color-light-surface-container-low: #fef1e8;
-  --color-light-surface-container: #f9ebe2;
-  --color-light-surface-container-high: #f3e6dd;
-  --color-light-surface-container-highest: #ede0d7;
-  --color-light-on-surface: #201a15;
-  --color-light-surface-variant: #dae5e2;
-  --color-light-on-surface-variant: #3f4947;
-  --color-light-outline: #6f7977;
-  --color-light-outline-variant: #becdc7;
-  --color-light-inverse-surface: #362f29;
-  --color-light-inverse-on-surface: #fbeee5;
-  --color-light-inverse-primary: #8fd3cc;
-  --color-light-shadow: #000000;
-  --color-light-scrim: #000000;
-  --color-light-success: #006d40;
-  --color-light-on-success: #ffffff;
-  --color-light-success-container: #95f7b9;
-  --color-light-on-success-container: #002110;
-  --color-light-warning: #9b4500;
-  --color-light-on-warning: #ffffff;
-  --color-light-warning-container: #ffdbca;
-  --color-light-on-warning-container: #331200;
-
-  /* Radius */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 24px;
-  --radius-full: 9999px;
-
-  /* Spacing */
-  --spacing-gutter-xs: 4px;
-  --spacing-gutter-sm: 8px;
-  --spacing-gutter-md: 16px;
-  --spacing-gutter-lg: 24px;
-  --spacing-gutter-xl: 32px;
-  --spacing-section: 40px;
-  --spacing-page-margin: 20px;
-
-  /* Typography families */
-  --font-display: "Capriola", sans-serif;
-  --font-headline: "Capriola", sans-serif;
-  --font-title: "Andika", sans-serif;
-  --font-body: "Andika", sans-serif;
-  --font-label: "Andika", sans-serif;
-  --font-mono: "Source Code Pro", monospace;
-
-  /* Typography sizes (bundled line-height + letter-spacing, same as the
-     design system's typography table) */
-  --text-display-lg: 36px;
-  --text-display-lg--line-height: 44px;
-  --text-display-lg--letter-spacing: -0.25px;
-
-  --text-display-lg-mobile: 28px;
-  --text-display-lg-mobile--line-height: 36px;
-  --text-display-lg-mobile--letter-spacing: -0.25px;
-
-  --text-headline-lg: 26px;
-  --text-headline-lg--line-height: 34px;
-
-  --text-headline-md: 22px;
-  --text-headline-md--line-height: 30px;
-
-  --text-title-lg: 20px;
-  --text-title-lg--line-height: 28px;
-
-  --text-title-md: 18px;
-  --text-title-md--line-height: 26px;
-
-  --text-body-lg: 18px;
-  --text-body-lg--line-height: 28px;
-
-  --text-body-md: 16px;
-  --text-body-md--line-height: 24px;
-
-  --text-label-lg: 16px;
-  --text-label-lg--line-height: 22px;
-  --text-label-lg--letter-spacing: 0.1px;
-
-  --text-label-md: 14px;
-  --text-label-md--line-height: 20px;
-  --text-label-md--letter-spacing: 0.1px;
-
-  --text-mono-md: 16px;
-  --text-mono-md--line-height: 22px;
-
-  /* Motion */
-  --duration-state-change: 120ms;
-  --duration-surface-enter: 220ms;
-  --ease-state-change: ease-out;
-  --ease-surface-enter: cubic-bezier(0.2, 0, 0, 1);
 }
 
-[hidden] {
-  display: none !important;
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
-.material-symbols-outlined {
-  font-family: "Material Symbols Outlined";
-  font-weight: normal;
-  font-style: normal;
-  display: inline-block;
-  width: 1em;
-  height: 1em;
-  line-height: 1 !important;
-  box-sizing: content-box;
-  overflow: hidden;
-  white-space: nowrap;
-  direction: ltr;
-  vertical-align: middle;
-  -webkit-font-smoothing: antialiased;
+/* Shared, understated motion primitives used across the newer pages
+   (leaderboard, map, my-reports, settings, near-miss) so interactive
+   elements never feel static — kept intentionally subtle per the Stitch
+   design system's "Motion & Micro-interaction" guidance: immediate,
+   understated transitions, no bouncing, no layout-shifting loops. */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-body {
-  background: var(--color-light-surface);
-  color: var(--color-light-on-surface);
->>>>>>> e7fc8a23b4f9b31916e70e6a42439f233a9c7af6
+.animate-fade-up {
+  animation: fade-up 0.35s cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.hover-lift {
+  transition: transform 0.18s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.18s ease-out,
+    border-color 0.18s ease-out;
+}
+.hover-lift:hover {
+  transform: translateY(-2px) scale(1.01);
+  box-shadow: 0 8px 20px rgba(23, 20, 18, 0.08);
+}
+.hover-lift:active {
+  transform: translateY(0) scale(0.995);
 }

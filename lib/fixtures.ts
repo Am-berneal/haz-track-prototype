@@ -1,5 +1,13 @@
-import { Agency, HazardReport } from "./types";
-import { assignReport, closeReport, createReport, reopenReport, resetIdCounter, submitFix } from "./logic";
+import { Agency, HazardReport, NearMissReport } from "./types";
+import {
+  assignReport,
+  closeReport,
+  createNearMissReport,
+  createReport,
+  reopenReport,
+  resetIdCounter,
+  submitFix,
+} from "./logic";
 
 // Realistic seed data, modelled on real, documented complaint patterns
 // (missing footpaths forcing pedestrians onto the carriageway, blocked
@@ -102,4 +110,47 @@ export function buildSeedReports(): HazardReport[] {
   reports.push(r5);
 
   return reports;
+}
+
+// Seed near-miss reports (Idea 3, FEATURE-RESEARCH.md) -- a separate,
+// deliberately smaller data shape, independent of the hazard-report id
+// sequence above (own resetIdCounter call, own prefix: NM-).
+export function buildSeedNearMisses(): NearMissReport[] {
+  resetIdCounter(2000);
+
+  return [
+    createNearMissReport({
+      maneuver: "unsafe_overtake",
+      vehicleType: "bus",
+      lat: 12.9811,
+      lng: 77.5899,
+      locationLabel: "Railway underpass approach, Ward 47",
+      now: "2026-11-12T08:05:00.000Z",
+    }),
+    createNearMissReport({
+      maneuver: "no_space_at_junction",
+      vehicleType: "car",
+      lat: 12.9811,
+      lng: 77.5902,
+      locationLabel: "Railway underpass approach, Ward 47",
+      now: "2026-11-14T18:40:00.000Z",
+    }),
+    createNearMissReport({
+      maneuver: "ran_crossing",
+      vehicleType: "two_wheeler",
+      lat: 12.9634,
+      lng: 77.6033,
+      locationLabel: "Junction outside Ward 47 bus terminus",
+      now: "2026-11-16T09:12:00.000Z",
+    }),
+    createNearMissReport({
+      maneuver: "other",
+      otherDescription: "Auto reversed out of a side lane without looking, almost hit me on my scooter.",
+      vehicleType: "auto_rickshaw",
+      lat: 12.9477,
+      lng: 77.6101,
+      locationLabel: "Blind curve, arterial road km 4.2",
+      now: "2026-11-18T07:55:00.000Z",
+    }),
+  ];
 }
