@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+
+  /* Brand palette — maroon + gold, in the spirit of IIT Madras's institutional colors */
+  --brand-maroon-900: #4a0a1c;
+  --brand-maroon-800: #641025;
+  --brand-maroon-700: #7a1330;
+  --brand-maroon-600: #92173c;
+  --brand-maroon-100: #fbe9ee;
+  --brand-maroon-50: #fdf4f6;
+  --brand-gold-700: #a9780f;
+  --brand-gold-600: #c3940f;
+  --brand-gold-500: #d4a017;
+  --brand-gold-300: #ead98c;
+  --brand-gold-100: #faf2d9;
+  --brand-gold-50: #fdf9ec;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+
+  --color-maroon-900: var(--brand-maroon-900);
+  --color-maroon-800: var(--brand-maroon-800);
+  --color-maroon-700: var(--brand-maroon-700);
+  --color-maroon-600: var(--brand-maroon-600);
+  --color-maroon-100: var(--brand-maroon-100);
+  --color-maroon-50: var(--brand-maroon-50);
+  --color-gold-700: var(--brand-gold-700);
+  --color-gold-600: var(--brand-gold-600);
+  --color-gold-500: var(--brand-gold-500);
+  --color-gold-300: var(--brand-gold-300);
+  --color-gold-100: var(--brand-gold-100);
+  --color-gold-50: var(--brand-gold-50);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.bg-page {
+  background-color: #fbf8f4;
+  background-image:
+    radial-gradient(ellipse 900px 600px at 8% 0%, rgba(122, 19, 48, 0.10), transparent 60%),
+    radial-gradient(ellipse 800px 700px at 100% 35%, rgba(212, 160, 23, 0.14), transparent 55%),
+    radial-gradient(ellipse 700px 500px at 0% 100%, rgba(212, 160, 23, 0.10), transparent 55%);
+  background-attachment: fixed;
+  min-height: 100vh;
+}
+
+.brand-stripe {
+  height: 6px;
+  width: 100%;
+  background: linear-gradient(
+    90deg,
+    var(--brand-maroon-700) 0%,
+    var(--brand-maroon-700) 60%,
+    var(--brand-gold-500) 100%
+  );
+}

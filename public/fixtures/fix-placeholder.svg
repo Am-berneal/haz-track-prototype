@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="320" viewBox="0 0 480 320">
+  <rect width="480" height="320" fill="#1f3b2c"/>
+  <rect x="0" y="220" width="480" height="100" fill="#355c43"/>
+  <path d="M190 180 L225 215 L300 130" stroke="#8fe3a8" stroke-width="14" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="240" y="300" font-family="sans-serif" font-size="20" fill="#eafff0" text-anchor="middle">Proof-of-fix photo (placeholder)</text>
+</svg>
