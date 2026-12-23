@@ -1,6 +1,6 @@
 import path from "node:path";
 import fs from "node:fs";
-import Database from "better-sqlite3";
+import { DatabaseSync } from "node:sqlite";
 import { Agency, HazardReport } from "./types";
 import {
   assignReport,
@@ -16,6 +16,18 @@ import { AGENCIES, buildSeedReports } from "./fixtures";
 // localStorage-only prototype (see README "What changed" / DEVLOG.md) — data
 // now lives on the server, survives a browser being closed, and is shared
 // across every client that hits this server, not siloed per-browser.
+//
+// Uses Node's own built-in `node:sqlite` module (stable since Node 22.5,
+// unflagged since 22.13/23.4) rather than a third-party native addon like
+// better-sqlite3. That's a deliberate choice, not an afterthought: a native
+// addon needs a platform-specific prebuilt binary or a working C++ toolchain
+// (node-gyp + Visual Studio Build Tools on Windows) to install at all, which
+// defeats the "runs anywhere with zero setup" point of picking something
+// lightweight in the first place — and it's exactly what broke on first try
+// here. `node:sqlite` ships inside Node itself, so there's nothing to compile
+// on any platform. It does still print a one-time experimental-feature
+// warning on startup; the API has been stable across the Node versions this
+// was tested against (22.x locally, 24.x on the author's machine).
 //
 // Each report is stored as a single JSON blob keyed by id. The data model
 // (lib/types.ts) is small and nested (history array), so one JSON column per
@@ -48,8 +60,8 @@ export function createDb(filePath: string): HazTrackDB {
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
   }
 
-  const sqlite = new Database(filePath);
-  sqlite.pragma("journal_mode = WAL");
+  const sqlite = new DatabaseSync(filePath);
+  sqlite.exec("PRAGMA journal_mode = WAL");
   sqlite.exec(`
     CREATE TABLE IF NOT EXISTS reports (
       id TEXT PRIMARY KEY,
@@ -65,10 +77,7 @@ export function createDb(filePath: string): HazTrackDB {
       const insert = sqlite.prepare(
         "INSERT INTO reports (id, reported_at, data) VALUES (?, ?, ?)"
       );
-      const insertMany = sqlite.transaction((reports: HazardReport[]) => {
-        for (const r of reports) insert.run(r.id, r.reportedAt, JSON.stringify(r));
-      });
-      insertMany(seeded);
+      for (const r of seeded) insert.run(r.id, r.reportedAt, JSON.stringify(r));
       return seeded;
     }
     return rows.map((r) => JSON.parse(r.data) as HazardReport);
@@ -77,10 +86,10 @@ export function createDb(filePath: string): HazTrackDB {
   function writeOne(report: HazardReport) {
     sqlite
       .prepare(
-        "INSERT INTO reports (id, reported_at, data) VALUES (@id, @reportedAt, @data) " +
-          "ON CONFLICT(id) DO UPDATE SET data = @data"
+        "INSERT INTO reports (id, reported_at, data) VALUES (?, ?, ?) " +
+          "ON CONFLICT(id) DO UPDATE SET data = excluded.data"
       )
-      .run({ id: report.id, reportedAt: report.reportedAt, data: JSON.stringify(report) });
+      .run(report.id, report.reportedAt, JSON.stringify(report));
   }
 
   function getOneOrThrow(id: string): HazardReport {

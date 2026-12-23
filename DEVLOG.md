@@ -7,6 +7,33 @@
 Kept so evaluators can see the reasoning, not just the final artifact — including the
 parts that didn't survive.
 
+## Dec 23 (even later) — `better-sqlite3` → `node:sqlite`, after it actually failed on Windows
+
+The SQLite backend below was first built on `better-sqlite3`, a native (C++) addon. It
+installed cleanly on the Linux build machine, so the earlier entry in this log said so and
+moved on. Running `npm install` on the author's real Windows machine was the first actual
+test of that claim, and it failed: `better-sqlite3`'s postinstall tried to compile its native
+binary with `node-gyp`, which needs a C++ toolchain (Visual Studio Build Tools) that wasn't
+installed, and errored out of the box. `npm test` then also failed for a second, unrelated
+reason surfaced in the same run: `lib/fixtures.ts` on that machine still had unresolved git
+conflict markers (`<<<<<<< HEAD` / `=======` / `>>>>>>>`) left over from the repo mixup
+documented earlier in this file — a file nobody had actually re-checked after the "clean"
+repo was pushed. Fixed by overwriting it with the known-good copy.
+
+For the real fix, swapped `better-sqlite3` for Node's own built-in `node:sqlite` module
+(stable since Node 22.5, unflagged since 22.13/23.4) instead of chasing the native-build
+problem (installing Visual Studio Build Tools, pinning a Node version with known-good
+prebuilds, etc.). `node:sqlite` ships inside Node itself — nothing to compile, on any
+platform — which is a better fit for "lightweight, runs anywhere" than a native addon ever
+was, even once the addon is made to work. The `lib/db.ts` interface didn't change (same
+`HazTrackDB` shape, same callers in `app/api/**`), only the SQLite driver underneath it. All
+27 tests still pass; the full build → `curl` lifecycle → kill-and-restart persistence check
+was re-run and still passes, now without `better-sqlite3` in `package.json` at all.
+
+**Still open:** this was all re-verified on the Linux build machine, not yet re-confirmed by
+actually re-running `npm install && npm test` on the Windows machine that surfaced the
+original failure. That's the one honest gap left on this specific change.
+
 ## Dec 23 (later) — Replaced localStorage with a real SQLite backend
 
 The prototype was deliberately localStorage-only through every earlier pass in this log —
@@ -17,7 +44,7 @@ property as much as possible:
 
 | What changed | Why |
 |---|---|
-| New `lib/db.ts`: a SQLite file database (`better-sqlite3`), one JSON-blob row per report, seeded from `lib/fixtures.ts` on first run | A relational schema buys nothing here — the data model is one small nested object per report, not several related tables — so a JSON blob keyed by id is the simplest thing that is still a real, queryable, persistent store |
+| New `lib/db.ts`: a SQLite file database, one JSON-blob row per report, seeded from `lib/fixtures.ts` on first run | A relational schema buys nothing here — the data model is one small nested object per report, not several related tables — so a JSON blob keyed by id is the simplest thing that is still a real, queryable, persistent store |
 | New `app/api/**` — Next.js Route Handlers exposing the same operations (`GET`/`POST /api/reports`, `GET /api/reports/:id`, `POST /api/reports/:id/action`) | Keeps the server-side logic reachable only through HTTP, the normal shape for a real backend, rather than importing a database module straight into client components |
 | `lib/store.ts` replaced by `lib/apiClient.ts` — same exported function names, now `async` and backed by `fetch()` instead of `window.localStorage` | Preserves the "one module is the swap point" shape the README already described, just updated to point at the real thing instead of the planned one |
 | `app/page.tsx`, `app/report/new/page.tsx`, `app/report/[id]/page.tsx` updated to `await` the now-async calls, with loading/submitting states added where there weren't any | Direct consequence of the store becoming asynchronous |
