@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { getAgencies, submitNewReport } from "@/lib/store";
-import { HazardCategory } from "@/lib/types";
+import { getAgencies, submitNewReport } from "@/lib/apiClient";
+import { Agency, HazardCategory } from "@/lib/types";
 
 const CATEGORIES: { value: HazardCategory; label: string }[] = [
   { value: "missing_footpath", label: "Missing footpath" },
@@ -16,8 +16,7 @@ const CATEGORIES: { value: HazardCategory; label: string }[] = [
 // Routing here is a simple, explicit, illustrative rule (not a real agency
 // integration — see README scope notes). A real deployment would look this
 // up from each city's actual jurisdiction map.
-function routeToAgency(category: HazardCategory): string {
-  const agencies = getAgencies();
+function routeToAgency(category: HazardCategory, agencies: Agency[]): string {
   if (category === "blocked_crossing") return agencies.find((a) => a.id === "AG-TRAFFIC-1")!.id;
   if (category === "missing_signage" || category === "missing_footpath")
     return agencies.find((a) => a.id === "AG-PWD-1")!.id;
@@ -34,6 +33,13 @@ export default function NewReportPage() {
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [photoFileName, setPhotoFileName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [agencies, setAgencies] = useState<Agency[]>([]);
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    getAgencies().then(setAgencies);
+  }, []);
 
   function useMyLocation() {
     if (!("geolocation" in navigator)) {
@@ -60,23 +66,30 @@ export default function NewReportPage() {
     reader.readAsDataURL(file);
   }
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     if (!description.trim()) return setError("Describe the hazard.");
     if (!locationLabel.trim()) return setError("Add a location label (landmark, road name).");
     if (!photoUrl) return setError("Attach a photo of the hazard.");
+    if (agencies.length === 0) return setError("Still loading agencies — try again in a moment.");
 
-    const report = submitNewReport({
-      category,
-      description,
-      locationLabel,
-      lat: coords?.lat ?? 12.9716,
-      lng: coords?.lng ?? 77.5946,
-      photoUrl,
-      agencyId: routeToAgency(category),
-    });
-    router.push(`/report/${report.id}`);
+    setSubmitting(true);
+    try {
+      const report = await submitNewReport({
+        category,
+        description,
+        locationLabel,
+        lat: coords?.lat ?? 12.9716,
+        lng: coords?.lng ?? 77.5946,
+        photoUrl,
+        agencyId: routeToAgency(category, agencies),
+      });
+      router.push(`/report/${report.id}`);
+    } catch (err) {
+      setSubmitting(false);
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+    }
   }
 
   return (
@@ -170,9 +183,10 @@ export default function NewReportPage() {
 
         <button
           type="submit"
-          className="px-5 py-2.5 bg-maroon-700 text-white rounded-md text-sm font-semibold hover:bg-maroon-800 shadow"
+          disabled={submitting}
+          className="px-5 py-2.5 bg-maroon-700 text-white rounded-md text-sm font-semibold hover:bg-maroon-800 shadow disabled:opacity-60 disabled:cursor-not-allowed"
         >
-          Submit report
+          {submitting ? "Submitting…" : "Submit report"}
         </button>
       </form>
     </main>

@@ -9,8 +9,8 @@ import {
   doSubmitFix,
   getAgencies,
   getReport,
-} from "@/lib/store";
-import { HazardReport } from "@/lib/types";
+} from "@/lib/apiClient";
+import { Agency, HazardReport } from "@/lib/types";
 import { StatusBadge } from "@/components/StatusBadge";
 
 const FIX_PLACEHOLDER = "/fixtures/fix-placeholder.svg";
@@ -21,16 +21,18 @@ export default function ReportDetailPage({ params }: { params: Promise<{ id: str
   const [reopenReason, setReopenReason] = useState("");
   const [fixNote, setFixNote] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
-  const agencies = getAgencies();
+  const [agencies, setAgencies] = useState<Agency[]>([]);
 
-  function refresh() {
-    setReport(getReport(id) ?? null);
+  async function refresh() {
+    const r = await getReport(id);
+    setReport(r ?? null);
   }
 
   useEffect(() => {
-    // Bootstrapping client state from localStorage (an external store) on
-    // mount — the documented exception to "don't setState in effects".
+    // Bootstrapping client state from the real backend (app/api/*) on mount
+    // — the documented exception to "don't setState in effects".
     // eslint-disable-next-line react-hooks/set-state-in-effect
+    getAgencies().then(setAgencies);
     refresh();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
@@ -49,11 +51,11 @@ export default function ReportDetailPage({ params }: { params: Promise<{ id: str
 
   const agencyName = agencies.find((a) => a.id === report.agencyId)?.name ?? report.agencyId;
 
-  function runAction(fn: () => void) {
+  async function runAction(fn: () => Promise<unknown>) {
     setActionError(null);
     try {
-      fn();
-      refresh();
+      await fn();
+      await refresh();
     } catch (e) {
       setActionError(e instanceof Error ? e.message : "Something went wrong.");
     }

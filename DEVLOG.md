@@ -7,6 +7,28 @@
 Kept so evaluators can see the reasoning, not just the final artifact — including the
 parts that didn't survive.
 
+## Dec 23 (later) — Replaced localStorage with a real SQLite backend
+
+The prototype was deliberately localStorage-only through every earlier pass in this log —
+stated and defended as a scoping choice (zero account setup, zero API keys, zero
+infrastructure for a few-day hackathon build). Decided to build the real thing instead of
+continuing to argue for the demo-only version, while keeping the same "zero infra to run"
+property as much as possible:
+
+| What changed | Why |
+|---|---|
+| New `lib/db.ts`: a SQLite file database (`better-sqlite3`), one JSON-blob row per report, seeded from `lib/fixtures.ts` on first run | A relational schema buys nothing here — the data model is one small nested object per report, not several related tables — so a JSON blob keyed by id is the simplest thing that is still a real, queryable, persistent store |
+| New `app/api/**` — Next.js Route Handlers exposing the same operations (`GET`/`POST /api/reports`, `GET /api/reports/:id`, `POST /api/reports/:id/action`) | Keeps the server-side logic reachable only through HTTP, the normal shape for a real backend, rather than importing a database module straight into client components |
+| `lib/store.ts` replaced by `lib/apiClient.ts` — same exported function names, now `async` and backed by `fetch()` instead of `window.localStorage` | Preserves the "one module is the swap point" shape the README already described, just updated to point at the real thing instead of the planned one |
+| `app/page.tsx`, `app/report/new/page.tsx`, `app/report/[id]/page.tsx` updated to `await` the now-async calls, with loading/submitting states added where there weren't any | Direct consequence of the store becoming asynchronous |
+| `lib/db.test.ts` — 6 new tests on the SQLite layer directly (seeding, the full lifecycle actually persisting across a fresh read, illegal transitions, missing ids, `resetToSeed`) | The old concern ("tests don't cover the persistence layer") was a real, named gap in this file before — closing it rather than leaving it listed as a known gap indefinitely |
+| Verified end-to-end over real HTTP, not just unit tests: `npm run build` + `npm run start`, then `curl` through create → assign → submit-fix → close → disputed-reopen and one illegal transition (correctly rejected, HTTP 400), then killed and restarted the server process and re-fetched the same report to confirm the SQLite file — not server memory — is what persisted it | Running tests on `lib/db.ts` in isolation doesn't prove the API routes glue it together correctly, or that data survives a process restart — this was deliberately checked by hand too, not just by unit test |
+| `README.md`, architecture diagram, and this file brought up to date; the old "no backend, by design" framing replaced with what's actually true now, including what a SQLite file still doesn't give you (replication, multiple app instances, auth, a transaction wrapping each read-modify-write) | Shipping a backend while leaving the docs saying "no backend" would be a worse state than before — the whole submission's pitch rests on not overclaiming |
+
+All 27 tests pass (14 + 7 + the 6 new ones). Known, named gap left open deliberately:
+nothing calls `app/api/**` from an automated test — only `lib/db.ts` is unit-tested directly,
+and the HTTP layer on top of it was checked once, by hand, with `curl`.
+
 ## Dec 23 — Restyle, logo fix, and making the research visible in the demo itself
 
 Four passes, in order:

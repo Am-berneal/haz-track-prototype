@@ -7,9 +7,9 @@
 Making Road-Hazard Closures Independently Verifiable, Not Just Claimed</p>
 
 <p align="center">
-  <a href="https://github.com/Am-berneal/REPLACE-WITH-NEW-REPO-NAME">Online Road Safety Hackathon 2027</a> ·
+  <a href="https://github.com/Am-berneal/haz-track-prototype">Online Road Safety Hackathon 2027</a> ·
   <a href="https://www.iitm.ac.in/">IIT Madras</a> ·
-  <a href="https://github.com/Am-berneal/REPLACE-WITH-NEW-REPO-NAME">Idea Submission</a>
+  <a href="https://github.com/Am-berneal/haz-track-prototype">Idea Submission</a>
 </p>
 
 <p align="center">
@@ -18,7 +18,7 @@ Making Road-Hazard Closures Independently Verifiable, Not Just Claimed</p>
   <a href="https://www.typescriptlang.org/">TypeScript</a> ·
   <a href="https://tailwindcss.com/">Tailwind CSS v4</a> ·
   <a href="https://vitest.dev/">Vitest</a> ·
-  <a href="https://github.com/Am-berneal/REPLACE-WITH-NEW-REPO-NAME/blob/main/LICENSE">License: MIT</a>
+  <a href="https://github.com/Am-berneal/haz-track-prototype/blob/main/LICENSE">License: MIT</a>
 </p>
 
 <p align="center">
@@ -33,7 +33,7 @@ Making Road-Hazard Closures Independently Verifiable, Not Just Claimed</p>
 
 ## 🎯 What Is Haz-Track?
 
-Haz-Track is a small, fully-tested web prototype built for the [Online Road Safety Hackathon 2027](https://github.com/Am-berneal/REPLACE-WITH-NEW-REPO-NAME), [IIT Madras](https://www.iitm.ac.in/), under the theme **Protecting Two-Wheeler Riders and Pedestrians** (missing footpaths, blocked crossings, unsafe crossings for vulnerable road users).
+Haz-Track is a small, fully-tested web prototype built for the [Online Road Safety Hackathon 2027](https://github.com/Am-berneal/haz-track-prototype), [IIT Madras](https://www.iitm.ac.in/), under the theme **Protecting Two-Wheeler Riders and Pedestrians** (missing footpaths, blocked crossings, unsafe crossings for vulnerable road users).
 
 **Read `DEVLOG.md` first.** This submission is two things, honestly: a small, fully-tested working prototype (below), and a documented research process that killed three other candidate ideas — including this one's own original pitch — by finding real prior art and primary-source evidence rather than assuming novelty. The mechanism this prototype demonstrates (photo-gated closure, public per-agency accountability) is **not claimed as original** — `DEVLOG.md` lays out exactly what already exists ([Swachhata](https://apps.apple.com/in/app/swachhata-mohua/id1124033628) since 2016, Ahmedabad's AI-verified [CCRS 2.0](https://amccrs.com/), at least six comparable hackathon/academic projects) and why it's built anyway: as a small, honestly-scoped, fully working artifact demonstrating the same mechanism cleanly, rather than a claim to have found an unsolved problem. The research discipline — checking claims against primary sources, reversing course when evidence contradicted an earlier claim (an [iRAD](https://irad.parivahan.gov.in/)-integration claim was made, checked, found false, and removed — see `DEVLOG.md`), and naming unverified assumptions explicitly rather than letting them surface later — is itself part of what's being submitted.
 
@@ -83,8 +83,15 @@ India's national accident database, [iRAD](https://irad.parivahan.gov.in/) — b
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│              BROWSER (no backend, no server calls)              │
+│                  BROWSER — client components                    │
 │   Dashboard  │  Report a Hazard  │  Report Detail (dispute)      │
+│         lib/apiClient.ts — fetch() wrapper, no direct DB access │
+└────────────────────────────┬────────────────────────────────────┘
+                             │ HTTP (same origin)
+┌────────────────────────────▼────────────────────────────────────┐
+│   app/api/** — Next.js Route Handlers (server-side)              │
+│   GET/POST /api/reports · GET /api/reports/:id                  │
+│   POST /api/reports/:id/action  {assign|submitFix|close|reopen} │
 └────────────────────────────┬────────────────────────────────────┘
                              │
 ┌────────────────────────────▼────────────────────────────────────┐
@@ -93,18 +100,19 @@ India's national accident database, [iRAD](https://irad.parivahan.gov.in/) — b
 └───────────┬───────────────────────────────┬──────────────────────┘
             │                               │
 ┌───────────▼───────────┐       ┌───────────▼──────────────────────┐
-│   lib/i18n/            │       │   lib/store.ts — localStorage    │
-│   English + Hindi,     │       │   (swap point for a real         │
-│   tested               │       │   backend — see Path to Real Use)│
+│   lib/i18n/            │       │   lib/db.ts — SQLite (better-    │
+│   English + Hindi,     │       │   sqlite3), one row per report,  │
+│   tested               │       │   data/haz-track.db on disk      │
 └────────────────────────┘       └───────────┬────────────────────┘
                                               │
                                   ┌───────────▼────────────────────┐
                                   │   lib/fixtures.ts — 5 seed      │
-                                  │   reports, 1 reopened 2×        │
+                                  │   reports, 1 reopened 2× (used  │
+                                  │   to seed the DB on first run)  │
                                   └─────────────────────────────────┘
 ```
 
-No backend, no network calls — see [🧩 What This Is / Isn't](#-what-this-is--isnt) for why.
+A real backend now, not a browser-only demo — see [🧩 What This Is / Isn't](#-what-this-is--isnt) for exactly what that does and doesn't mean.
 
 ## 🚀 Quick Start
 
@@ -114,8 +122,8 @@ No backend, no network calls — see [🧩 What This Is / Isn't](#-what-this-is-
 
 ### 1. Clone the repository
 ```bash
-git clone https://github.com/Am-berneal/REPLACE-WITH-NEW-REPO-NAME.git
-cd haz-track
+git clone https://github.com/Am-berneal/haz-track-prototype.git
+cd haz-track-prototype
 ```
 
 ### 2. Install dependencies
@@ -140,9 +148,11 @@ The dashboard loads with 5 pre-seeded demo reports (`lib/fixtures.ts`), includin
 
 ### 4. Run the tests
 ```bash
-npm test        # 21 tests: lib/logic.test.ts + lib/i18n/translations.test.ts
+npm test        # 27 tests: lib/logic.test.ts + lib/i18n/translations.test.ts + lib/db.test.ts
 npm run build   # production build
 ```
+
+The SQLite file is created automatically on first run at `data/haz-track.db` (git-ignored — it's local runtime data, not source) and seeded from `lib/fixtures.ts` the first time it's empty.
 
 ## ⚙️ What's Multi-Language and What Isn't
 
@@ -157,8 +167,8 @@ See `DESIGN-PROMPTS.md` for the full planned page set (8 pages beyond login/OTP 
 This is a **software prototype demonstrating a mechanism**, built solo in a few days for a hackathon. Specifically:
 
 - **No real government integration, and — checked directly against [iRAD](https://irad.parivahan.gov.in/)'s own user manual and [MoRTH](https://morth.nic.in/)'s published data-sharing policy — none is realistically available to plug into.** iRAD's user roles are limited to Police, Transport, and District Admin; there is no citizen-facing input role. Citizens get read-only access to aggregated, anonymised output via [data.gov.in](https://data.gov.in/), not a write channel in. Third-party integration requires "execution of a memorandum of data compliance... or an agreement with MoRTH" — a formal institutional process, not something an unaffiliated team can obtain. An earlier version of this README stated integrating with iRAD as a credible roadmap item; that claim didn't survive checking it against iRAD's actual documentation (see `DEVLOG.md`) and has been removed rather than left standing. The routing-to-agency logic (`app/report/new/page.tsx`, `routeToAgency`) is a simple illustrative rule, not a real jurisdiction map, and isn't presented as one.
-- **No backend.** Data lives in the browser's `localStorage`, seeded from realistic fixture data on first load (`lib/fixtures.ts`). This was a deliberate choice so the whole thing runs with zero account setup, zero API keys, and zero infrastructure — see [🛤️ Path to Real Use](#️-path-to-real-use) for what would change for a real deployment.
-- **No anti-abuse / auth.** Anyone can dispute any closure with no rate-limiting or identity check. A real deployment needs this; the prototype doesn't pretend otherwise.
+- **A real backend, but a deliberately minimal one.** Data lives server-side in a SQLite file (`data/haz-track.db`, via `lib/db.ts` + `better-sqlite3`), reached only through Next.js API routes (`app/api/**`) — not browser `localStorage` anymore, and not reachable directly from client code. This is a genuine architectural change from an earlier version of this prototype that was localStorage-only (see `DEVLOG.md`): data now survives a browser tab closing, and is shared across every client hitting the same server, not siloed per-browser. It is still **not** a production backend: a single SQLite file has no replication, no connection pooling, and no story for running more than one app instance against it — see [🛤️ Path to Real Use](#️-path-to-real-use) for what a real deployment would still need.
+- **No anti-abuse / auth.** Anyone can dispute any closure with no rate-limiting or identity check, and the API routes accept requests from anyone who can reach the server — there's no session, no login, no per-user attribution. A real deployment needs this; the prototype doesn't pretend otherwise.
 - **Not a helmet-compliance, ADAS, or blind-spot tool.** Those were explored and deliberately scoped out — see [🤔 Why This, and Not That](#-why-this-and-not-a-blind-spotadas-device-or-a-helmet-compliance-tool) below.
 
 ## ✅ What's Actually Tested, Not Just Asserted
@@ -172,16 +182,16 @@ This is a **software prototype demonstrating a mechanism**, built solo in a few 
 - That per-agency stats correctly distinguish an agency with a repeatedly-disputed report from one with a clean fix record
 - That the seed fixture data is internally consistent (status always matches the last history event; every `fix_submitted` event carries a photo)
 
-(`lib/i18n/translations.test.ts` adds 7 more, covering the translation dictionary specifically — see [⚙️ What's Multi-Language and What Isn't](#️-whats-multi-language-and-what-isnt) above. 21 tests total.)
+(`lib/i18n/translations.test.ts` adds 7 more, covering the translation dictionary specifically — see [⚙️ What's Multi-Language and What Isn't](#️-whats-multi-language-and-what-isnt) above. `lib/db.test.ts` adds 6 more on top of that, covering the real SQLite backend: seeding, the full assign → fix → close → reopen lifecycle actually persisting across a fresh read, illegal transitions being rejected the same way the pure logic layer rejects them, and `resetToSeed`. 27 tests total.)
 
 ## 🛤️ Path to Real Use
 
 *(not built here, stated honestly)*
 
-- Swap `lib/store.ts` (currently `localStorage`) for a real backend + database — the rest of the app is already written against that module's interface, so this is the only file that would change.
+- ~~Swap `lib/store.ts` (currently `localStorage`) for a real backend + database.~~ **Done** — `lib/db.ts` is a real SQLite-backed server module behind `app/api/**`, and the client talks to it only through `lib/apiClient.ts`'s `fetch()` calls. What's still missing for production: swapping the single SQLite file for a managed, replicated database (Postgres/MySQL via a hosted provider) so the app can run as more than one instance, and adding connection-level concurrency control beyond SQLite's own write-locking — there's no optimistic-concurrency check if two people act on the same report at the same instant.
 - Replace the illustrative `routeToAgency` rule with each city's actual jurisdiction/ward mapping.
+- Add authentication to the API routes themselves (today, anything that can reach the server can call `POST /api/reports/:id/action` with no identity check) and move off a single uncontainerized Node process onto something with health checks and restarts.
 - Integrate as a reporting layer *on top of* an existing municipal grievance system (e.g. feeding into Sahaaya-successor platforms as they stabilize) rather than replacing it. **Not** iRAD — that option was considered and ruled out; see [🧩 What This Is / Isn't](#-what-this-is--isnt) above and `DEVLOG.md` for why.
-- Add authentication and basic anti-abuse protection on the dispute/reopen action.
 
 ## 🤔 Why This, and Not a Blind-Spot/ADAS Device or a Helmet-Compliance Tool
 
@@ -192,22 +202,22 @@ Both were investigated first. Two-wheeler blind-spot/collision-alert tech is alr
 Everything below is genuinely unverified, as distinct from the things stated as "not built" above. These are gaps in the verification of what *is* built.
 
 **Infrastructure / deployment**
-- No live hosted deployment exists or was tested (no Vercel/Netlify/etc. instance) — only `npm run build` + a local production server, checked with `curl` for HTTP 200s and the presence of expected strings. That confirms the server renders the initial HTML shell; it does **not** confirm client-side hydration, the React event handlers, or localStorage read/write actually work in a real browser — none of that was exercised through an actual browser/DOM, only inferred from the build succeeding and the static HTML looking right.
+- No live hosted deployment exists or was tested (no Vercel/Netlify/etc. instance). What *was* actually exercised: `npm run build` + a local production server, with the full `/api/**` surface driven directly over HTTP via `curl` — create a report, assign → submit fix → close, a disputed reopen, and an illegal transition correctly rejected with HTTP 400 — then the server process was killed and restarted and the same report was re-fetched to confirm the SQLite file, not just server memory, is what's holding the data. That's a real check of the backend logic and persistence. It does **not** confirm client-side hydration or the React event handlers actually work in a real browser — none of the UI was exercised through an actual browser/DOM in this session, only inferred from the build succeeding.
 - No test on a real mobile device or real mobile browser viewport. Tailwind classes are used for responsiveness but never checked at a small width.
-- No multi-tab / concurrent-access behavior tested. Two tabs open against the same localStorage key could race on write; not exercised.
-- Node/npm version used to build and test here was whatever this sandbox had installed, never pinned in the repo (no `.nvmrc`, no `engines` field) and never recorded. A judge's machine with a different Node major version is untested territory.
+- No concurrent-request race-condition testing. `lib/db.ts`'s read-then-write (`mutateOne`) isn't wrapped in a single SQLite transaction, so two requests hitting the same report at nearly the same instant could theoretically read the same starting state and one write could clobber the other. `better-sqlite3` is synchronous and single-connection, which makes this narrow in practice, but it was never actually tested under concurrent load.
+- Node/npm version used to build and test here was whatever this sandbox had installed, never pinned in the repo (no `.nvmrc`, no `engines` field) and never recorded. A judge's machine with a different Node major version is untested territory. `better-sqlite3` additionally compiles or installs a prebuilt native binary per platform/architecture — it installed cleanly here, but was never tried on Windows or macOS, where that step most commonly fails.
 
 **Dependency/version risk**
 - [Next.js](https://nextjs.org/) 16.5.1 and [React](https://react.dev/) 19.3.1 are very recent majors. Getting [Vitest](https://vitest.dev/) installed at all required `--legacy-peer-deps` (now baked into `.npmrc`) because of a peer-dependency conflict with `@types/node`'s resolved version — a direct symptom of running ahead of what the surrounding ecosystem has caught up to. That conflict was worked around, not resolved; it's unknown whether it resurfaces under a different npm version.
 - `cacheComponents`/`partialPrefetching` (Next 16 experimental flags) were turned off because they broke the build on `/report/[id]` — turned off rather than fixed, since the page doesn't need them. Not revisited since.
 
 **Test coverage**
-- The 14 passing tests cover `lib/logic.ts` only — the state machine and accountability math. Zero tests exist on any UI component, any page, the localStorage persistence layer (`lib/store.ts`), or the routing logic in the report form. "Tests pass" means the logic layer is verified; it says nothing about the UI wired on top of it.
-- Corrupted-localStorage recovery (falls back to reseeding) is written but has no test exercising that path.
+- `lib/logic.ts` (14 tests) and `lib/db.ts` (6 tests) are both covered — the state machine and the real persistence layer underneath it. Zero tests exist on any UI component, any page, the API route handlers themselves (`app/api/**` — `lib/db.ts` is tested directly, not through an HTTP request), or the routing logic in the report form. "Tests pass" means the logic and storage layers are verified; it says nothing about the UI wired on top of them, or about the thin HTTP layer connecting the two (request parsing, status codes, error-shape — that was checked once by hand with `curl`, not by an automated test).
+- The old "corrupted-localStorage recovery" concern no longer applies — there's no localStorage to corrupt. Its SQLite-era equivalent (what happens if `data/haz-track.db` is deleted or corrupted mid-run) is untested; `lib/db.ts` will recreate and reseed an empty/missing file, but a *corrupted* one has not been tried.
 
 **Data handling, never exercised with real inputs**
-- Photos are stored as base64 data URLs directly in `localStorage`, which has a hard quota (commonly ~5–10MB per origin depending on browser). This was only ever tested with small placeholder SVGs (a few hundred bytes each). A real phone photo (often 2–5MB) has never been run through this — it's plausible that submitting even a handful of real photos would hit the quota and silently fail. Untested, and the current code has no handling for that failure mode.
-- GPS coordinates and photos are stored in cleartext in browser localStorage with no consent flow, encryption, or access control — acceptable for a local demo, not reviewed or hardened for any real use, and not claimed to be.
+- Photos are still carried as base64 data URLs end-to-end — captured client-side, sent as JSON in the `POST`/action request bodies, and stored as part of the JSON blob in SQLite. This moves the risk rather than removing it: there's no browser `localStorage` quota anymore, but no real phone photo (typically 2–5MB, which base64-encodes to something larger) has ever been pushed through this path — only small placeholder SVGs (a few hundred bytes) in every test and manual check done so far. Whether a JSON request that large hits some practical limit in the deployment stack, and what the user would see if it did, is genuinely untested — and the current code has no explicit handling for that failure mode beyond a generic error message.
+- GPS coordinates and photos are now stored in a plaintext SQLite file on the server's disk (previously: plaintext in the browser) with no encryption at rest and no access control on the API routes — acceptable for a local demo, not reviewed or hardened for any real use, and not claimed to be.
 
 **Research claims — resolved since the paragraphs above were first written** (see `DEVLOG.md` for the full trail):
 - ~~Whether iRAD has any public, non-official submission channel at all~~ — **checked directly against [iRAD](https://irad.parivahan.gov.in/)'s own user manual and MoRTH's data-sharing policy: no, it doesn't.** User roles are limited to Police/Transport/District Admin; citizens get read-only aggregated data, not a write channel. This closed off the "tie into iRAD" idea entirely — see [🧩 What This Is / Isn't](#-what-this-is--isnt).
@@ -219,13 +229,15 @@ Two further directions (helmet-wearing-behavior nudges; two-wheeler ADAS trust-g
 ## 📁 Project Structure
 
 ```
-haz-track/
+haz-track-prototype/
 ├── lib/
 │   ├── types.ts              # data model
 │   ├── logic.ts               # pure workflow + accountability logic (the part that's tested)
 │   ├── logic.test.ts          # 14 unit tests
 │   ├── fixtures.ts            # realistic seed data (5 reports, including one reopened twice)
-│   ├── store.ts               # localStorage-backed persistence layer
+│   ├── db.ts                  # real backend: SQLite (better-sqlite3), server-side only
+│   ├── db.test.ts             # 6 unit tests on the SQLite layer itself
+│   ├── apiClient.ts           # client-side fetch() wrapper the pages actually import
 │   └── i18n/
 │       ├── translations.ts        # English + Hindi dictionary
 │       ├── translations.test.ts   # 7 unit tests
@@ -234,7 +246,14 @@ haz-track/
 │   ├── page.tsx                   # dashboard + agency accountability panel
 │   ├── report/new/page.tsx        # hazard report form (GPS + photo)
 │   ├── report/[id]/page.tsx       # report detail + status-change actions
-│   └── research/page.tsx          # research & prior-art page (the table above, live)
+│   ├── research/page.tsx          # research & prior-art page (the table above, live)
+│   └── api/
+│       ├── agencies/route.ts            # GET
+│       ├── reports/route.ts             # GET (list), POST (create)
+│       └── reports/[id]/
+│           ├── route.ts                 # GET (one report)
+│           └── action/route.ts          # POST {action: assign|submitFix|close|reopen}
+├── data/                           # data/haz-track.db — created at runtime, git-ignored
 ├── components/                    # ReportCard, StatusBadge, LanguageSwitcher
 ├── docs/assets/                   # architecture + chart images used in this README
 ├── DEVLOG.md                      # the research trail — read this first
@@ -263,7 +282,7 @@ haz-track/
 
 ## 📄 License
 
-[MIT License](https://github.com/Am-berneal/REPLACE-WITH-NEW-REPO-NAME/blob/main/LICENSE) — see `LICENSE` for details.
+[MIT License](https://github.com/Am-berneal/haz-track-prototype/blob/main/LICENSE) — see `LICENSE` for details.
 
 ---
 

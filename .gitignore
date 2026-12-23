@@ -33,6 +33,11 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 
+# local SQLite database (server-side data store, not source — see lib/db.ts)
+/data/*.db
+/data/*.db-wal
+/data/*.db-shm
+
 # vercel
 .vercel
 
