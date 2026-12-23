@@ -71,7 +71,7 @@ Not an abstract "there's a gap" claim — this is the actual sequence, mapped on
 | [iRAD](https://irad.parivahan.gov.in/) (national road accident database, built with IIT Madras) | Has a real post-crash site-visit and engineering-review mechanism | Triggers only *after* a fatal/injury crash; no citizen input channel exists at all (checked directly against iRAD's user manual and MoRTH's data-sharing policy) |
 | Rio de Janeiro's "1746" AI citizen-service chatbot ([Dialogflow](https://cloud.google.com/conversational-ai) + [Gemini](https://cloud.google.com/customers)) | Real, large-scale deployment — cuts response time from 30 min to 5 min across 30,000+ monthly conversations on urban maintenance requests | Faster *intake*, same gap: once a request is marked resolved, there's still no independent check and no record of disputed resolutions |
 
-*Checked against [Google Cloud's own compiled catalog of real-world government AI deployments](https://cloud.google.com/customers) (see `FEATURE-RESEARCH.md`) to confirm even AI-enhanced municipal reporting channels share this exact gap, not just the manual ones above. The live prototype has the same table, kept current, at `/research`.*
+*Checked against a public catalog of real-world government AI deployments (see `FEATURE-RESEARCH.md`) to confirm even AI-enhanced municipal reporting channels share this exact gap, not just the manual ones above. The live prototype has the same table, kept current, at `/research`.*
 
 ## ✨ Key Features
 
@@ -94,43 +94,20 @@ Not an abstract "there's a gap" claim — this is the actual sequence, mapped on
   <img src="docs/assets/architecture.png" alt="Haz-Track technical architecture" width="620">
 </p>
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                  BROWSER — client components                    │
-│   Dashboard  │  Report a Hazard  │  Report Detail (dispute)      │
-│         lib/apiClient.ts — fetch() wrapper, no direct DB access │
-└────────────────────────────┬────────────────────────────────────┘
-                             │ HTTP (same origin)
-┌────────────────────────────▼────────────────────────────────────┐
-│   app/api/** — Next.js Route Handlers (server-side)              │
-│   GET/POST /api/reports · GET /api/reports/:id                  │
-│   POST /api/reports/:id/action  {assign|submitFix|close|reopen} │
-└────────────────────────────┬────────────────────────────────────┘
-                             │
-┌────────────────────────────▼────────────────────────────────────┐
-│          lib/logic.ts — pure, unit-tested state machine          │
-│   reported → assigned → fix_submitted → closed → reopened        │
-└───────────┬───────────────────────────────┬──────────────────────┘
-            │                               │
-┌───────────▼───────────┐       ┌───────────▼──────────────────────┐
-│   lib/i18n/            │       │   lib/db.ts — SQLite via Node's  │
-│   English + Hindi,     │       │   built-in node:sqlite, one row  │
-│   tested               │       │   per report, data/haz-track.db  │
-└────────────────────────┘       └───────────┬────────────────────┘
-                                              │
-                                  ┌───────────▼────────────────────┐
-                                  │   lib/fixtures.ts — 5 seed      │
-                                  │   reports, 1 reopened 2× (used  │
-                                  │   to seed the DB on first run)  │
-                                  └─────────────────────────────────┘
-```
+The request path, top to bottom:
+
+- **Every page is a client component** (`app/page.tsx`, `app/report/new/page.tsx`, `app/leaderboard/page.tsx`, `app/map/page.tsx`, `app/my-reports/page.tsx`, `app/settings/page.tsx`, `app/report/near-miss/page.tsx`, `app/report/[id]/page.tsx`) and talks to the backend only through [`lib/apiClient.ts`](lib/apiClient.ts) — no page ever touches the database directly.
+- That client calls [`app/api/**`](app/api) — Next.js Route Handlers (`GET`/`POST /api/reports`, `/api/near-misses`, `/api/reports/:id`, `/api/reports/:id/action`, `/api/admin/reset`) — the only server-side entry point.
+- Every route handler delegates to [`lib/logic.ts`](lib/logic.ts), a pure, framework-free state machine (`reported → assigned → fix_submitted → closed → reopened`) with no I/O of its own — which is exactly what makes it unit-testable without a database or a running server.
+- [`lib/db.ts`](lib/db.ts) is the only thing that touches storage: a SQLite file (`data/haz-track.db`) via Node's own built-in [`node:sqlite`](https://nodejs.org/api/sqlite.html), seeded on first run from [`lib/fixtures.ts`](lib/fixtures.ts) (5 seed reports, one already reopened twice, plus seed near-misses).
+- [`lib/i18n/`](lib/i18n) sits alongside the logic layer, not inside it — English and Hindi, with a test that fails the build if a key goes missing in either language.
 
 A real backend now, not a browser-only demo — see [🧩 What This Is / Isn't](#-what-this-is--isnt) for exactly what that does and doesn't mean.
 
 ## 🚀 Quick Start
 
 ### Prerequisites
-- [Node.js](https://nodejs.org/) 18+
+- [Node.js](https://nodejs.org/) **22.5+** — the backend uses Node's own built-in [`node:sqlite`](https://nodejs.org/api/sqlite.html) module, which doesn't exist on Node 18/20. (It still logs an `ExperimentalWarning` on startup — harmless, the API just hasn't been marked stable yet.)
 - [Git](https://git-scm.com/)
 
 ### 1. Clone the repository
@@ -167,13 +144,31 @@ npm run build   # production build
 
 The SQLite file is created automatically on first run at `data/haz-track.db` (git-ignored — it's local runtime data, not source) and seeded from `lib/fixtures.ts` the first time it's empty.
 
+### Configuration
+
+There's exactly one setting, because this is a hackathon prototype, not a product with a settings file:
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `HAZ_TRACK_DB_PATH` | `<project root>/data/haz-track.db` | Override where the SQLite file lives — useful for pointing a test run or a second instance at its own database without touching your dev data |
+
+### Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| `Cannot find module 'node:sqlite'` or the dev server won't start | You're on Node < 22.5. Install a newer Node (`nvm install 22 && nvm use 22`, or download from [nodejs.org](https://nodejs.org/)) — this module doesn't exist on 18/20 LTS. |
+| Port 3000 already in use | Another `next dev`/`next start` is already running — stop it, or run `next dev -p 3001` and open that port instead. |
+| Stale styling or a blank page after pulling new changes | Delete the build cache and restart: `rm -rf .next && npm run dev` (Windows: `rmdir /s /q .next`). |
+| Dashboard shows old/weird data after testing | The seed only runs once, against an empty database — once it's been written to, edits persist like a real backend. Reset it from **Settings → Reset demo data** in the app, or just delete `data/haz-track.db` and restart. |
+| `npm install` succeeds but `framer-motion`/`lucide-react` types aren't found | A corrupted or partial `node_modules`, usually from an interrupted install. Delete `node_modules` and `package-lock.json` and run `npm install` again. |
+
 ## ⚙️ What's Multi-Language and What Isn't
 
 The language switcher (top-right on the dashboard) is real and works — pick हिन्दी and the page re-renders in Hindi immediately, including the `<html lang>` attribute for screen readers, and the choice persists across visits on that browser. It is **not** a thin demo toggle: the dictionary is covered by its own test suite (`lib/i18n/translations.test.ts`) that checks every key exists, non-empty, in both languages, so a missing translation fails the build instead of shipping as a blank string.
 
 What's honestly not done: only the **dashboard page** is fully wired to the translation layer right now. The new-report form, the report-detail page, category labels on report cards, and the status badges still render in English regardless of the selected language — the dictionary already has Hindi strings ready for all of them (see `lib/i18n/translations.ts`), they just haven't been threaded through those components yet. Adding a third language (Kannada is the natural next one, since the fixture data is modeled on Bengaluru agencies) is a translation-only change — add one key block to the dictionary, one `<option>` to the language list — not a code change, and the test suite would catch a mistake in it immediately.
 
-See `DESIGN-PROMPTS.md` for the full planned page set (8 pages beyond login/OTP — dashboard, hazard report, near-miss report, report detail, agency leaderboard, hazard map, my reports, settings) plus ready-to-use Google Stitch prompts for each and a Gemini prompt for the app logo. All 8 are now built as working code, reachable from a persistent nav bar on every page (`components/NavBar.tsx`) rather than as static mockups — see `FEATURE-RESEARCH.md` for the near-miss and corroboration-badge designs specifically.
+See `DESIGN-PROMPTS.md` for the full planned page set (8 pages beyond login/OTP — dashboard, hazard report, near-miss report, report detail, agency leaderboard, hazard map, my reports, settings) plus ready-to-use AI design prompts for each page and for the app logo. All 8 are now built as working code, reachable from a persistent nav bar on every page (`components/NavBar.tsx`) rather than as static mockups — see `FEATURE-RESEARCH.md` for the near-miss and corroboration-badge designs specifically.
 
 ## 🧩 What This Is / Isn't
 
@@ -289,7 +284,7 @@ haz-track-prototype/
 ├── docs/assets/                   # architecture + chart images used in this README
 ├── DEVLOG.md                      # the research trail — read this first
 ├── FEATURE-RESEARCH.md            # near-miss / corroboration-badge research
-├── DESIGN-PROMPTS.md              # full 8-page design spec + Stitch/Gemini prompts
+├── DESIGN-PROMPTS.md              # full 8-page design spec + AI design/logo prompts
 └── LICENSE
 ```
 
@@ -308,12 +303,36 @@ haz-track-prototype/
 
 - [Ministry of Road Transport and Highways (MoRTH)](https://morth.nic.in/) — *Road Accidents in India 2022* report, the data behind the problem statement
 - [iRAD](https://irad.parivahan.gov.in/) — [IIT Madras](https://www.iitm.ac.in/) & NICSI's national road-accident database, the closest existing real-world mechanism, researched in depth in `DEVLOG.md`
-- [Google Cloud](https://cloud.google.com/customers) — public case-study catalog used to verify the Rio de Janeiro "1746" comparison
 - [BBMP](https://site.bbmp.gov.in/otherservices.html), [Ahmedabad Municipal Corporation](https://amccrs.com/), and [Janaagraha's Swachhata app](https://apps.apple.com/in/app/swachhata-mohua/id1124033628) — the real, working civic-tech systems this prototype was checked against, not invented as strawmen
+
+## ❓ FAQ
+
+**Does this cost anything to run?** No. No API keys, no paid services, no cloud account. SQLite is a file on disk and the app is a single `next dev`/`next start` process.
+
+**Does it work offline?** The app itself, yes — it's a local Next.js server plus a local SQLite file, no network calls at runtime. GPS lookup for "Use my location" needs the device's own location services, not internet access.
+
+**Is this connected to any real government system?** No, and that's deliberate — see [🧩 What This Is / Isn't](#-what-this-is--isnt). The agency-routing rule is illustrative, and [iRAD](https://irad.parivahan.gov.in/) was researched and ruled out as an integration point (`DEVLOG.md` has the detail).
+
+**Can an agency fake a fix to close a report?** They can mark it closed, but the public dispute/reopen mechanism means anyone can contest that closure, and the reopen count is permanent on the agency's record — see [✅ What's Actually Tested](#-whats-actually-tested-not-just-asserted) and the core workflow in [🏗️ Architecture](#️-architecture).
+
+**Why near-misses instead of only confirmed hazards?** A near-miss (a close call with no damage yet) is a leading indicator a confirmed hazard report can't capture, researched against real prior art (UK's Collideoscope) — see the "Built vs. designed vs. planned" table in the idea-submission report (`DESIGN-PROMPTS.md`).
+
+**Can I run this on Vercel or another host?** The current `data/haz-track.db` file approach assumes a single persistent filesystem, so it won't survive a serverless/ephemeral deployment as-is — see [🛤️ Path to Real Use](#️-path-to-real-use) for what a production deployment would need instead.
 
 ## 📄 License
 
-[MIT License](https://github.com/Am-berneal/haz-track-prototype/blob/main/LICENSE) — see `LICENSE` for details.
+This project is released under the **[MIT License](https://github.com/Am-berneal/haz-track-prototype/blob/main/LICENSE)** — one of the most permissive open-source licenses, chosen deliberately: a civic-accountability prototype built for a government-facing problem should be easy for anyone (a municipal body, another hackathon team, a researcher) to pick up, fork, and build on without friction.
+
+**What that means in practice:**
+
+| You can | You must | You don't get |
+|---|---|---|
+| Use this code for free, for anything — commercial or not | Keep the original copyright notice and this license text in any copy or substantial portion you redistribute | Any warranty — the software is provided "as is," with no guarantee it's fit for a particular purpose |
+| Copy, modify, and adapt it (e.g. swap in a real jurisdiction map, add authentication) | — | Any liability protection *for* the authors if something built on this causes harm — nor do the authors take on liability for your use of it |
+| Merge it into your own project, open-source or proprietary | — | A promise of ongoing maintenance or support — it's a hackathon prototype, not a maintained product |
+| Publish, distribute, sublicense, or sell copies or derivative works | — | — |
+
+In short: do almost anything with it, just don't remove the attribution, and don't expect a guarantee. The full legal text — the only version that's actually binding — is in [`LICENSE`](https://github.com/Am-berneal/haz-track-prototype/blob/main/LICENSE) at the repo root; this section is a plain-language summary, not a substitute for it.
 
 ---
 
